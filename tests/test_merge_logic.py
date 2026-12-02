@@ -126,6 +126,9 @@ class FakeEvent:
     def get_message_type(self):
         return "group_message"
 
+    def get_platform_name(self):
+        return "test"
+
     def get_result(self):
         return None
 
@@ -240,6 +243,118 @@ def test_scope_gate(m):
     assert not by_user._debounce_enabled(group_ev)
     assert by_user._debounce_enabled(FakeEvent(sender="u2"))
     print("scope gate OK")
+
+
+async def test_persona_resolver_signatures(m):
+    """Support both the 4.30 narrow resolver and the older four-argument API."""
+    calls = []
+    event = FakeEvent()
+
+    async def narrow(*, umo, platform_name):
+        calls.append({"umo": umo, "platform_name": platform_name})
+        return "narrow-id", {"prompt": "Narrow persona"}, True
+
+    context = FakeContext(
+        config={"provider_settings": {"default_personality": "configured"}},
+        persona_id="conversation-choice",
+    )
+    context.persona_manager = types.SimpleNamespace(
+        resolve_selected_persona=narrow,
+        get_persona_v3_by_id=lambda _persona_id: None,
+        selected_default_persona_v3=None,
+    )
+    plugin = m.ReplyMergePlugin(context, {})
+    assert await plugin._style_context(event) == "Narrow persona"
+    assert calls == [
+        {"umo": event.unified_msg_origin, "platform_name": "test"}
+    ], calls
+
+    async def legacy(
+        *, umo, conversation_persona_id, platform_name, provider_settings
+    ):
+        calls.append(
+            {
+                "umo": umo,
+                "conversation_persona_id": conversation_persona_id,
+                "platform_name": platform_name,
+                "provider_settings": provider_settings,
+            }
+        )
+        return "legacy-id", {"prompt": "Legacy persona"}, "forced-id", False
+
+    calls.clear()
+    context.persona_manager.resolve_selected_persona = legacy
+    assert await plugin._style_context(event) == "Legacy persona"
+    assert calls == [
+        {
+            "umo": event.unified_msg_origin,
+            "conversation_persona_id": "conversation-choice",
+            "platform_name": "test",
+            "provider_settings": {"default_personality": "configured"},
+        }
+    ], calls
+    print("persona resolver signatures OK")
+
+
+async def test_runner_config_compat(m):
+    """Read agent/agent_runner config and distinguish built-in from external runners."""
+    personas = {
+        "new-local": {"prompt": "New local persona"},
+        "new-third": {"prompt": "New third-party persona"},
+        "old-local": {"prompt": "Old local persona"},
+        "old-third": {"prompt": "Old third-party persona"},
+    }
+    cases = (
+        (
+            "new local",
+            {
+                "agent": {
+                    "runtime": "astrbot",
+                    "config": {"persona": {"persona_id": "new-local"}},
+                }
+            },
+            True,
+            "New local persona",
+        ),
+        (
+            "new third-party",
+            {"agent": {"runtime": "dify", "config": {"persona_id": "new-third"}}},
+            False,
+            "New third-party persona",
+        ),
+        (
+            "old local",
+            {
+                "agent_runner": {
+                    "runner_type": "local",
+                    "config": {"persona": {"persona_id": "old-local"}},
+                }
+            },
+            True,
+            "Old local persona",
+        ),
+        (
+            "old third-party",
+            {
+                "agent_runner": {
+                    "runner_type": "coze",
+                    "config": {"persona_id": "old-third"},
+                }
+            },
+            False,
+            "Old third-party persona",
+        ),
+    )
+    event = FakeEvent()
+    for label, config, is_local, prompt in cases:
+        context = FakeContext(config=config)
+        context.persona_manager = types.SimpleNamespace(
+            get_persona_v3_by_id=personas.get
+        )
+        plugin = m.ReplyMergePlugin(context, {})
+        assert plugin._is_local_runner(event) is is_local, label
+        assert await plugin._style_context(event) == prompt, label
+    print("runner config compatibility OK")
 
 
 def test_stale_reply_discard(m):
@@ -415,10 +530,18 @@ class FakeProvider:
 class FakeContext:
     """Provide in-memory provider selection, history and runner configuration."""
 
-    def __init__(self, provider=None, history=(), runner="local"):
+    def __init__(
+        self, provider=None, history=(), runner="local", config=None, persona_id=None
+    ):
         self.provider = provider or FakeProvider()
         self.history = list(history)
         self.runner = runner
+        self.config = (
+            config
+            if config is not None
+            else {"agent_runner": {"runner_type": runner}}
+        )
+        self.persona_id = persona_id
         self.conversation_manager = self
 
     async def get_using_provider_async(self, **_kwargs):
@@ -428,10 +551,12 @@ class FakeContext:
         return "conversation"
 
     async def get_conversation(self, _umo, _conversation_id):
-        return types.SimpleNamespace(history=json.dumps(self.history))
+        return types.SimpleNamespace(
+            history=json.dumps(self.history), persona_id=self.persona_id
+        )
 
     def get_config(self, **_kwargs):
-        return {"agent_runner": {"runner_type": self.runner}}
+        return self.config
 
 
 def request(prompt="hello", images=()):
@@ -1173,6 +1298,8 @@ async def run_async_regressions(m):
     m.THINK_SETTLE_SECONDS = 0.001
     m.THINK_REPLY_PAUSE = 0.001
     try:
+        await test_persona_resolver_signatures(m)
+        await test_runner_config_compat(m)
         await test_real_think_unseen(m)
         await test_hard_cap_budget(m)
         await test_history_cleanup(m)

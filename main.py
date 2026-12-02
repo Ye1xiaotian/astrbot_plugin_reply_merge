@@ -59,6 +59,7 @@ Window lifecycle (per merge key = unified_msg_origin:sender_id):
 from __future__ import annotations
 
 import asyncio
+import inspect
 import json
 import random
 import re
@@ -684,33 +685,39 @@ class ReplyMergePlugin(Star):
             return style
         umo = event.unified_msg_origin
         try:
-            # The host resolves persona precedence from the conversation's
-            # /persona choice, so read it first; a missing conversation just
-            # leaves the config default in charge.
-            conversation_persona_id = None
-            conversation_id = (
-                await self.context.conversation_manager.get_curr_conversation_id(umo)
-            )
-            if conversation_id:
-                conversation = await self.context.conversation_manager.get_conversation(
-                    umo, conversation_id
+            # AstrBot 4.30 narrows this resolver to (umo, platform_name);
+            # older cores also accept the conversation persona and provider
+            # settings. Only request the arguments the runtime supports.
+            resolver = self.context.persona_manager.resolve_selected_persona
+            resolver_params = inspect.signature(resolver).parameters
+            resolver_kwargs = {
+                "umo": umo,
+                "platform_name": event.get_platform_name(),
+            }
+            if "conversation_persona_id" in resolver_params:
+                # The host resolves persona precedence from the conversation's
+                # /persona choice; a missing conversation leaves the config default.
+                conversation_id = (
+                    await self.context.conversation_manager.get_curr_conversation_id(
+                        umo
+                    )
                 )
-                conversation_persona_id = (
-                    conversation.persona_id if conversation else None
-                )
-            (
-                persona_id,
-                persona,
-                _force_applied_persona_id,
-                _use_webchat_special_default,
-            ) = await self.context.persona_manager.resolve_selected_persona(
-                umo=umo,
-                conversation_persona_id=conversation_persona_id,
-                platform_name=event.get_platform_name(),
-                provider_settings=(
+                conversation_persona_id = None
+                if conversation_id:
+                    conversation = (
+                        await self.context.conversation_manager.get_conversation(
+                            umo, conversation_id
+                        )
+                    )
+                    conversation_persona_id = (
+                        conversation.persona_id if conversation else None
+                    )
+                resolver_kwargs["conversation_persona_id"] = conversation_persona_id
+            if "provider_settings" in resolver_params:
+                resolver_kwargs["provider_settings"] = (
                     self.context.get_config(umo=umo).get("provider_settings", {})
-                ),
-            )
+                )
+            persona_id, persona, *_ = await resolver(**resolver_kwargs)
             if persona_id == "[%None]":
                 # The host uses this sentinel for "no persona at all"; keep
                 # the thought neutral instead of borrowing the default one.
@@ -733,9 +740,9 @@ class ReplyMergePlugin(Star):
             # Compatibility path for cores without resolve_selected_persona:
             # keep the historical session-config lookup rather than losing
             # the persona entirely.
-            runner = self.context.get_config(umo=umo).get("agent_runner", {}) or {}
+            runner = self._get_runner_config(event)
             runner_config = runner.get("config", {}) or {}
-            if runner.get("runner_type") == "local":
+            if str(runner.get("runner_type", "local")) in ("local", "astrbot"):
                 persona_id = (runner_config.get("persona", {}) or {}).get(
                     "persona_id", "default"
                 )
@@ -905,6 +912,18 @@ class ReplyMergePlugin(Star):
             return False
         return True
 
+    def _get_runner_config(self, event: AstrMessageEvent) -> dict:
+        """Read runner selection and options from either host config schema."""
+        config = self.context.get_config(umo=event.unified_msg_origin) or {}
+        agent = config.get("agent")
+        if isinstance(agent, dict) and ("runtime" in agent or "config" in agent):
+            runtime = agent.get("runtime") or "local"
+            return {
+                "runner_type": "local" if runtime == "astrbot" else runtime,
+                "config": agent.get("config", {}) or {},
+            }
+        return config.get("agent_runner", {}) or {}
+
     def _is_local_runner(self, event: AstrMessageEvent) -> bool:
         """Tell whether this session uses the built-in local agent runner.
 
@@ -918,15 +937,10 @@ class ReplyMergePlugin(Star):
             True for the local runner (or when the config cannot be read).
         """
         try:
-            runner = (
-                self.context.get_config(umo=event.unified_msg_origin).get(
-                    "agent_runner", {}
-                )
-                or {}
-            )
+            runner = self._get_runner_config(event)
         except Exception:
             return True
-        return str(runner.get("runner_type", "local")) == "local"
+        return str(runner.get("runner_type", "local")) in ("local", "astrbot")
 
     def _arrival_key(self, event: AstrMessageEvent) -> tuple[int, int, int]:
         """Build a sort key for the message's real arrival order.

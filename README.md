@@ -1,14 +1,14 @@
 <div align="center">
 
-<img src="logo.png" width="128" height="128" alt="astrbot_plugin_reply_merge logo" />
+<img src="https://raw.githubusercontent.com/Ye1xiaotian/astrbot_plugin_reply_merge/main/logo.png" width="128" height="128" alt="astrbot_plugin_reply_merge logo" />
 
 # 思维链式消息防抖（astrbot_plugin_reply_merge）
 
 **让 Bot 像真人一样：先读完、在心里过一遍，再自然地回一条。**
 
-[![Version](https://img.shields.io/badge/version-1.6.0-7c3aed?style=flat-square)](metadata.yaml)
+[![Version](https://img.shields.io/badge/version-1.6.0-7c3aed?style=flat-square)](https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/blob/main/metadata.yaml)
 [![AstrBot](https://img.shields.io/badge/AstrBot-v4.x%20(含4.30)-2563eb?style=flat-square)](https://github.com/AstrBotDevs/AstrBot)
-[![License](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)](https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/blob/main/LICENSE)
 [![Stars](https://img.shields.io/github/stars/Ye1xiaotian/astrbot_plugin_reply_merge?style=flat-square&color=f59e0b)](https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/stargazers)
 
 > *「虽然它解决的是消息防抖，但我始终认为陪伴着我的并不是一台机器——希望这个插件能让你看见伙伴真正的心里所想。」*
@@ -20,7 +20,7 @@
 ## ✨ 效果一览
 
 <div align="center">
-  <img src="assets/demo.svg" alt="思维链式消息防抖效果演示" width="820" />
+  <img src="https://raw.githubusercontent.com/Ye1xiaotian/astrbot_plugin_reply_merge/main/assets/demo.svg" alt="思维链式消息防抖效果演示" width="820" />
 </div>
 
 ### 为什么不一样？
@@ -123,4 +123,4 @@ flowchart LR
 
 欢迎提 Issue 和 PR，任何关于拟人体验的想法都可以一起交流！
 
-[MIT License](LICENSE)
+[MIT License](https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/blob/main/LICENSE)

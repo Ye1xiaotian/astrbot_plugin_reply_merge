@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/Ye1xiaotian/astrbot_plugin_reply_merge/main/logo.png" width="128" height="128" alt="astrbot_plugin_reply_merge logo" />
+<img src="https://raw.githubusercontent.com/Ye1xiaotian/astrbot_plugin_reply_merge/main/assets/logo-small.png" width="128" height="114" alt="astrbot_plugin_reply_merge logo" />
 
 # 思维链式消息防抖（astrbot_plugin_reply_merge）
 

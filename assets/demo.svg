@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 430" width="820" height="430" role="img" aria-label="思维链式消息防抖效果演示">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="thoughtGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#312e81" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#4c1d95" stop-opacity="0.58"/>
+    </linearGradient>
+    <linearGradient id="userGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+    <linearGradient id="botGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#334155"/>
+    </linearGradient>
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+
+  <style>
+    .font {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .msg1 { animation: show1 11s ease-in-out infinite; }
+    .msg2 { animation: show2 11s ease-in-out infinite; }
+    .th1  { animation: showTh1 11s ease-in-out infinite; }
+    .th2  { animation: showTh2 11s ease-in-out infinite; }
+    .rep  { animation: showRep 11s ease-in-out infinite; }
+    .dot1 { animation: blink 1.4s infinite 0s; }
+    .dot2 { animation: blink 1.4s infinite 0.2s; }
+    .dot3 { animation: blink 1.4s infinite 0.4s; }
+    .pulse { animation: glowPulse 3s ease-in-out infinite; }
+
+    @keyframes show1 {
+      0%, 3% { opacity: 0; transform: translateY(8px); }
+      8%, 92% { opacity: 1; transform: translateY(0); }
+      97%, 100% { opacity: 0; transform: translateY(0); }
+    }
+    @keyframes showTh1 {
+      0%, 14% { opacity: 0; transform: translateY(8px); }
+      20%, 92% { opacity: 1; transform: translateY(0); }
+      97%, 100% { opacity: 0; transform: translateY(0); }
+    }
+    @keyframes show2 {
+      0%, 30% { opacity: 0; transform: translateY(8px); }
+      36%, 92% { opacity: 1; transform: translateY(0); }
+      97%, 100% { opacity: 0; transform: translateY(0); }
+    }
+    @keyframes showTh2 {
+      0%, 44% { opacity: 0; transform: translateY(8px); }
+      50%, 92% { opacity: 1; transform: translateY(0); }
+      97%, 100% { opacity: 0; transform: translateY(0); }
+    }
+    @keyframes showRep {
+      0%, 62% { opacity: 0; transform: translateY(10px); }
+      68%, 92% { opacity: 1; transform: translateY(0); }
+      97%, 100% { opacity: 0; transform: translateY(0); }
+    }
+    @keyframes blink {
+      0%, 80%, 100% { opacity: 0.25; }
+      40% { opacity: 1; }
+    }
+    @keyframes glowPulse {
+      0%, 100% { stroke-opacity: 0.45; }
+      50% { stroke-opacity: 0.95; }
+    }
+  </style>
+
+  <!-- Outer Card -->
+  <rect x="4" y="4" width="812" height="422" rx="18" fill="url(#bgGrad)" stroke="#475569" stroke-opacity="0.45" stroke-width="1.5"/>
+
+  <!-- Top Bar -->
+  <rect x="4" y="4" width="812" height="44" rx="18" fill="#0b1120" fill-opacity="0.7"/>
+  <rect x="4" y="30" width="812" height="18" fill="#0b1120" fill-opacity="0.7"/>
+  <line x1="4" y1="48" x2="816" y2="48" stroke="#334155" stroke-opacity="0.6"/>
+  <circle cx="28" cy="26" r="5.5" fill="#ef4444" fill-opacity="0.85"/>
+  <circle cx="46" cy="26" r="5.5" fill="#f59e0b" fill-opacity="0.85"/>
+  <circle cx="64" cy="26" r="5.5" fill="#10b981" fill-opacity="0.85"/>
+  <text x="90" y="30" class="font" font-size="13" font-weight="600" fill="#e2e8f0">思维链式消息防抖 · 实时内心 OS 演示</text>
+  <rect x="658" y="15" width="140" height="22" rx="11" fill="#312e81" stroke="#818cf8" stroke-opacity="0.5"/>
+  <circle cx="672" cy="26" r="3.5" fill="#a78bfa" class="dot1"/>
+  <text x="682" y="30" class="mono" font-size="11" fill="#c4b5fd">v1.6.0 · LIVE</text>
+
+  <!-- Left Column Header: Chat -->
+  <text x="28" y="74" class="font" font-size="12" font-weight="600" fill="#94a3b8" letter-spacing="0.5">聊天窗口（合并连发 → 只回一条）</text>
+  <!-- Divider -->
+  <line x1="425" y1="60" x2="425" y2="408" stroke="#334155" stroke-dasharray="4 4" stroke-opacity="0.7"/>
+  <!-- Right Column Header: Inner Thought -->
+  <text x="448" y="74" class="font" font-size="12" font-weight="600" fill="#c4b5fd" letter-spacing="0.5">内心 OS（对方看不到 · 日志 /思维链 可查）</text>
+
+  <!-- User Message 1 -->
+  <g class="msg1">
+    <text x="398" y="102" text-anchor="end" class="font" font-size="11" fill="#64748b">用户 · 21:03:01</text>
+    <rect x="242" y="108" width="158" height="36" rx="12" fill="url(#userGrad)"/>
+    <text x="256" y="131" class="font" font-size="13.5" fill="#ffffff">刚忙完，累死我了</text>
+  </g>
+
+  <!-- Thought Pass 1 -->
+  <g class="th1">
+    <rect x="448" y="96" width="344" height="96" rx="12" fill="url(#thoughtGrad)" stroke="#818cf8" stroke-width="1.2" class="pulse"/>
+    <rect x="462" y="108" width="76" height="20" rx="10" fill="#4f46e5" fill-opacity="0.65"/>
+    <text x="500" y="122" text-anchor="middle" class="mono" font-size="10.5" fill="#e0e7ff">Pass 1</text>
+    <rect x="546" y="108" width="96" height="20" rx="10" fill="#0f172a" fill-opacity="0.55" stroke="#a78bfa" stroke-opacity="0.5"/>
+    <text x="594" y="122" text-anchor="middle" class="mono" font-size="10.5" fill="#fde68a">wait 12s</text>
+    <text x="462" y="152" class="font" font-size="13" fill="#f1f5f9">都九点了才忙完……语气听着还有下文，</text>
+    <text x="462" y="174" class="font" font-size="13" fill="#cbd5e1">先别抢着插嘴，等他把话说完。</text>
+  </g>
+
+  <!-- User Message 2 -->
+  <g class="msg2">
+    <text x="398" y="172" text-anchor="end" class="font" font-size="11" fill="#64748b">用户 · 21:03:06（窗口内补发）</text>
+    <rect x="202" y="178" width="198" height="36" rx="12" fill="url(#userGrad)"/>
+    <text x="216" y="201" class="font" font-size="13.5" fill="#ffffff">晚饭还没吃呢 [表情包]</text>
+    <!-- Merge badge -->
+    <rect x="234" y="220" width="166" height="20" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.45"/>
+    <text x="317" y="234" text-anchor="middle" class="font" font-size="10.5" fill="#7dd3fc">已并入领队窗口 · 不抢答</text>
+  </g>
+
+  <!-- Thought Pass 2 -->
+  <g class="th2">
+    <rect x="448" y="208" width="344" height="106" rx="12" fill="url(#thoughtGrad)" stroke="#a78bfa" stroke-width="1.2" class="pulse"/>
+    <rect x="462" y="220" width="76" height="20" rx="10" fill="#7c3aed" fill-opacity="0.7"/>
+    <text x="500" y="234" text-anchor="middle" class="mono" font-size="10.5" fill="#f3e8ff">Pass 2</text>
+    <rect x="546" y="220" width="76" height="20" rx="10" fill="#065f46" fill-opacity="0.75" stroke="#34d399" stroke-opacity="0.6"/>
+    <text x="584" y="234" text-anchor="middle" class="mono" font-size="10.5" fill="#a7f3d0">reply</text>
+    <text x="462" y="264" class="font" font-size="13" fill="#f1f5f9">果然又没吃晚饭，每次说都不听……</text>
+    <text x="462" y="286" class="font" font-size="13" fill="#cbd5e1">算了念叨重了又不高兴，换个口气问吧。</text>
+  </g>
+
+  <!-- Connecting Note -->
+  <g class="th2">
+    <rect x="448" y="328" width="344" height="68" rx="10" fill="#0f172a" fill-opacity="0.65" stroke="#334155"/>
+    <text x="464" y="352" class="font" font-size="12" font-weight="600" fill="#a78bfa">情绪底色注入 → 换表达回复</text>
+    <text x="464" y="376" class="font" font-size="12" fill="#94a3b8">只带入心境与潜台词，不复述原句，表里更有反差</text>
+  </g>
+
+  <!-- Bot Final Reply -->
+  <g class="rep">
+    <text x="28" y="278" class="font" font-size="11" fill="#64748b">Bot · 合并理解后统一回复一次</text>
+    <rect x="28" y="286" width="372" height="72" rx="12" fill="url(#botGrad)" stroke="#64748b" stroke-opacity="0.5"/>
+    <text x="44" y="314" class="font" font-size="13.5" fill="#f8fafc">九点才下班啊？</text>
+    <text x="44" y="338" class="font" font-size="13.5" fill="#f8fafc">现在准备吃点啥，别又拿泡面糊弄。</text>
+    <text x="28" y="380" class="font" font-size="11.5" fill="#34d399">✓ 合并文字与表情包 · 延迟自然 · 心里惦记嘴上克制</text>
+  </g>
+</svg>

@@ -1288,6 +1288,107 @@ async def test_unanswered_handoff(m):
     print("cancelled and failed host requests survive reload and rescue once OK")
 
 
+async def test_thought_trajectory_and_subtext(m) -> None:
+    """Verify subtext prompting, multi-turn trajectory injection, and cleanup."""
+    # Single human thought renders directly without arrows.
+    t1 = m.Verdict([], "", [], "wait", 12, thought="怎么突然发这个……")
+    assert m.format_thought_trajectory([t1]) == "怎么突然发这个……"
+
+    # Multi-turn human thoughts deduplicate consecutive repeats, skip fallbacks,
+    # and cap to THINK_INJECT_TURNS in chronological order.
+    thoughts = [
+        m.Verdict([], "", [], "wait", 12, thought="第一轮：有点摸不着头脑"),
+        m.Verdict([], "", [], "wait", 12, thought="第二轮：哦原来是说昨晚的事"),
+        m.Verdict([], "", [], "wait", 12, thought="第二轮：哦原来是说昨晚的事"),
+        m.Verdict([], "", [], "fallback", 8.0),
+        m.Verdict([], "", [], "wait", 12, thought="第三轮：嘴上硬着其实挺高兴的"),
+        m.Verdict([], "", [], "reply", 2.0, thought="第四轮：行吧先顺着问一句"),
+    ]
+    rendered = m.format_thought_trajectory(thoughts)
+    assert "第一轮" not in rendered, rendered
+    assert rendered == (
+        "第二轮：哦原来是说昨晚的事\n"
+        "→ 第三轮：嘴上硬着其实挺高兴的\n"
+        "→ 第四轮：行吧先顺着问一句"
+    ), rendered
+
+    # Structured mode injects only the latest summary block.
+    s1 = m.Verdict(["p1"], "summary1", [], "wait", 12)
+    s2 = m.Verdict(["p2"], "summary2", ["q2"], "reply", 2.0)
+    assert m.format_thought_trajectory([s1, s2]) == m.format_thought(s2)
+
+    # merge_tail injects the trajectory with the subtext transformation marker,
+    # and _history_block strips the entire multi-line thought block cleanly.
+    plugin = m.ReplyMergePlugin(FakeContext(), {})
+    ev = FakeEvent(text="刚忙完还没吃饭")
+    window = m.MergeWindow(1, 30, first_message="刚忙完还没吃饭")
+    window.thoughts = [
+        m.Verdict([], "", [], "wait", 10, thought="都九点了才吃……每次说都不听"),
+        m.Verdict([], "", [], "reply", 2, thought="算了念叨重了又不高兴，先问问吃啥"),
+    ]
+    window.waits = [10, 2]
+    ev.set_extra("_reply_merge_window", window)
+    req = request("刚忙完还没吃饭")
+    await plugin.merge_tail(ev, req)
+    assert "没说出口的内心思考" in req.prompt, req.prompt
+    assert "不要照搬或改写里面的原句与句式" in req.prompt, req.prompt
+    assert "都九点了才吃……每次说都不听\n→ 算了念叨重了又不高兴，先问问吃啥" in req.prompt, req.prompt
+
+    plugin.context = FakeContext(history=[{"role": "user", "content": req.prompt}])
+    cleaned = await plugin._history_block(ev)
+    assert "刚忙完还没吃饭" in cleaned, cleaned
+    assert "都九点了才吃" not in cleaned, cleaned
+    assert "念叨重了" not in cleaned, cleaned
+    assert "reply_merge:thought:" not in cleaned, cleaned
+
+    # Prompt rules keep perspective isolated from outgoing reply drafts.
+    assert "严禁对着发消息的人喊“你”" in m.THINK_SYSTEM_PROMPT_HUMAN
+
+    # Multi-pass image + follow-up text: Pass 2 places prior thought BEFORE
+    # the brand-new message and reminds the model the earlier image was seen.
+    provider = FakeProvider()
+    responses = [
+        types.SimpleNamespace(
+            completion_text="右边那个蓝毛闭眼笑的是我吧 <<wait 10>>"
+        ),
+        types.SimpleNamespace(
+            completion_text="哦原来是用这张图跟我打招呼呢 <<reply>>"
+        ),
+    ]
+
+    async def scripted_cb(call_idx, _kwargs):
+        return responses[call_idx - 1]
+
+    provider.callback = scripted_cb
+    ctx = FakeContext(provider=provider)
+    p2 = m.ReplyMergePlugin(ctx, {"think_context": False})
+    ev_img = FakeEvent(
+        private=True, text="", images=["img-1"], order=1
+    )
+    ev_img.get_message_outline = lambda: "[图片]"
+    win2 = m.MergeWindow(
+        1, 30, first_message="[图片]", leader_order=(1, 0, 1), leader_images=["img-1"]
+    )
+    v1 = await p2._think(ev_img, win2.first_message, win2, elapsed=0, remaining=30)
+    assert v1 is not None
+    win2.thoughts.append(v1)
+    assert win2.think_images_seen == {"img-1"}
+    assert win2.think_messages_seen == {(1, 0, 1)}
+
+    win2.donate((2, 0, 2), "晚上好", [], [])
+    v2 = await p2._think(ev_img, win2.first_message, win2, elapsed=5, remaining=25)
+    assert v2 is not None
+    assert provider.calls[0]["image_urls"] == ["img-1"]
+    assert provider.calls[1]["image_urls"] is None
+    pass2_prompt = provider.calls[1]["prompt"]
+    assert "前面发过的图片你刚才已经看过了" in pass2_prompt, pass2_prompt
+    assert pass2_prompt.index("右边那个蓝毛闭眼笑的是我吧") < pass2_prompt.index(
+        "晚上好"
+    ), pass2_prompt
+    assert "刚刚新补发的内容" in pass2_prompt, pass2_prompt
+    print("thought trajectory and subtext isolation OK")
+
+
 async def run_async_regressions(m):
     """Run scheduling regressions with short, restored timing constants.
 
@@ -1303,6 +1404,7 @@ async def run_async_regressions(m):
         await test_real_think_unseen(m)
         await test_hard_cap_budget(m)
         await test_history_cleanup(m)
+        await test_thought_trajectory_and_subtext(m)
         await test_image_message_ownership(m)
         # Host task context belongs to a pipeline and must not escape to later tests.
         for test in (

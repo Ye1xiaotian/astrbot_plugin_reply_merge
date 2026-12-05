@@ -1389,6 +1389,253 @@ async def test_thought_trajectory_and_subtext(m) -> None:
     print("thought trajectory and subtext isolation OK")
 
 
+async def test_group_ambient_interjections(m) -> None:
+    """Group side chatter is heard as read-only ambient context without interference."""
+    provider = FakeProvider()
+    ctx = FakeContext(provider=provider)
+    plugin = m.ReplyMergePlugin(
+        ctx, {"group_ambient": True, "think_context": False}
+    )
+    ev_a = FakeEvent(
+        umo="aiocqhttp:GroupMessage:42", sender="uA", private=False, text="晚上吃啥", order=1
+    )
+    ev_a.get_sender_name = lambda: "小明"
+    win_a = m.MergeWindow(
+        5, 60, first_message="晚上吃啥", leader_order=(1, 0, 1)
+    )
+    win_a.wakeup.clear()
+    before_activity = win_a.last_activity
+    key_a = m.merge_key(ev_a)
+    plugin.pending[key_a] = win_a
+
+    # Another group member chimes in while A's window is open.
+    ev_b = FakeEvent(
+        umo="aiocqhttp:GroupMessage:42", sender="uB", private=False, text="去吃火锅吧", order=2
+    )
+    ev_b.get_sender_name = lambda: "小红"
+    await plugin.collect_followup(ev_b)
+    assert not ev_b.is_stopped(), "ambient interjection must never stop B's event"
+    assert win_a.unseen == 0, "ambient must not increment unseen"
+    assert not win_a.wakeup.is_set(), "ambient must not wake A's window"
+    assert win_a.last_activity == before_activity
+    assert len(win_a.ambient) == 1
+
+    # Different group must NOT leak into group 42.
+    ev_other = FakeEvent(
+        umo="aiocqhttp:GroupMessage:99", sender="uC", private=False, text="别的群消息", order=3
+    )
+    await plugin.collect_followup(ev_other)
+    assert len(win_a.ambient) == 1
+
+    # _think sees the ambient block.
+    v = await plugin._think(ev_a, win_a.first_message, win_a, elapsed=1, remaining=59)
+    assert v is not None
+    think_prompt = provider.calls[0]["prompt"]
+    assert "小红" in think_prompt and "去吃火锅吧" in think_prompt, think_prompt
+
+    # merge_tail injects ambient block and _history_block strips it cleanly.
+    win_a.thoughts.append(v)
+    win_a.waits.append(2.0)
+    ev_a.set_extra("_reply_merge_window", win_a)
+    req = request("晚上吃啥")
+    await plugin.merge_tail(ev_a, req)
+    assert "reply_merge:ambient:" in req.prompt and "去吃火锅吧" in req.prompt, req.prompt
+
+    plugin.context = FakeContext(history=[{"role": "user", "content": req.prompt}])
+    cleaned = await plugin._history_block(ev_a)
+    assert "晚上吃啥" in cleaned, cleaned
+    assert "去吃火锅吧" not in cleaned, cleaned
+    assert "reply_merge:ambient:" not in cleaned, cleaned
+
+    # take_messages must never include ambient chatter as user A's unanswered content.
+    moved = win_a.take_messages()
+    assert all("去吃火锅吧" not in " ".join(msg.lines) for msg in moved)
+    print("group ambient interjections OK")
+
+
+async def test_ignore_verdict_and_guards(m) -> None:
+    """Verify optional ignore verdict, min_wait guard, earlier guard, and QQ react."""
+    v = m.parse_verdict("就回了个嗯，不打扰他了\n<<ignore 赞>>", True, 7.0)
+    assert v is not None and v[4] == "ignore", v
+    assert m.parse_ignore_reaction("就回了个嗯\n<<ignore 赞>>") == "赞"
+    assert m.parse_ignore_reaction("算了\n<<ignore>>") == ""
+
+    # 1. allow_ignore="off" downgrades ignore to reply.
+    provider_ignore = FakeProvider(
+        callback=lambda _i, _k: asyncio.sleep(
+            0,
+            result=types.SimpleNamespace(
+                completion_text="纯水话 <<ignore 赞>>"
+            ),
+        )
+    )
+    plugin_off = m.ReplyMergePlugin(
+        FakeContext(provider=provider_ignore),
+        {"allow_ignore": "off", "min_wait": 0.01, "max_wait": 0.02, "think_context": False},
+    )
+    ev_off = FakeEvent(private=False, text="嗯", order=1)
+    await plugin_off.hold_window(ev_off)
+    assert not ev_off.is_stopped()
+    assert isinstance(ev_off.get_extra("_reply_merge_window"), m.MergeWindow)
+
+    # 2. allow_ignore="group" + ignore_react=True in QQ group: stops event,
+    # archives last_chain, does NOT park in orphaned, and calls set_msg_emoji_like.
+    api_calls = []
+
+    class FakeBot:
+        async def call_action(self, action, **kwargs):
+            api_calls.append((action, kwargs))
+
+    plugin_grp = m.ReplyMergePlugin(
+        FakeContext(provider=provider_ignore),
+        {
+            "allow_ignore": "group",
+            "ignore_react": True,
+            "min_wait": 0.01,
+            "max_wait": 0.02,
+            "think_context": False,
+        },
+    )
+    ev_grp = FakeEvent(
+        umo="aiocqhttp:GroupMessage:7", sender="u1", private=False, text="嗯", order=2
+    )
+    ev_grp.get_platform_name = lambda: "aiocqhttp"
+    ev_grp.message_obj.message_id = "12345"
+    ev_grp.bot = FakeBot()
+    await plugin_grp.hold_window(ev_grp)
+    key_grp = m.merge_key(ev_grp)
+    assert ev_grp.is_stopped(), "ignored window must stop event"
+    assert key_grp not in plugin_grp.orphaned, "ignored window must not be orphaned"
+    assert key_grp in plugin_grp.last_chain
+    assert plugin_grp.last_chain[key_grp]["thoughts"][-1]["action"] == "ignore"
+    assert plugin_grp.last_chain[key_grp]["thoughts"][-1]["reaction"] == "赞"
+    assert api_calls == [
+        ("set_msg_emoji_like", {"message_id": 12345, "emoji_id": "76"})
+    ], api_calls
+
+    # 3. Private chat with allow_ignore="group" does NOT ignore.
+    ev_priv = FakeEvent(
+        umo="aiocqhttp:FriendMessage:7", sender="u1", private=True, text="嗯", order=3
+    )
+    await plugin_grp.hold_window(ev_priv)
+    assert not ev_priv.is_stopped()
+
+    # 4. Follow-up arriving during min_wait turns an initial ignore into a reply.
+    pass_replies = [
+        types.SimpleNamespace(completion_text="就一个嗯 <<ignore>>"),
+        types.SimpleNamespace(completion_text="哦后面问正事了 <<reply>>"),
+    ]
+    provider_turn = FakeProvider()
+
+    async def turn_cb(idx, _kwargs):
+        return pass_replies[min(idx - 1, len(pass_replies) - 1)]
+
+    provider_turn.callback = turn_cb
+    plugin_turn = m.ReplyMergePlugin(
+        FakeContext(provider=provider_turn),
+        {
+            "allow_ignore": "both",
+            "min_wait": 0.05,
+            "max_wait": 0.1,
+            "think_context": False,
+        },
+    )
+    ev_turn = FakeEvent(
+        umo="aiocqhttp:GroupMessage:8", sender="u2", private=False, text="嗯", order=4
+    )
+    leader = asyncio.create_task(plugin_turn.hold_window(ev_turn))
+    await asyncio.sleep(0.02)
+    ev_follow = FakeEvent(
+        umo="aiocqhttp:GroupMessage:8",
+        sender="u2",
+        private=False,
+        text="对了帮我查下天气",
+        order=5,
+    )
+    await plugin_turn.collect_followup(ev_follow)
+    await asyncio.wait_for(leader, 1)
+    assert not ev_turn.is_stopped(), "follow-up during min_wait must override ignore"
+
+    # 5. Window carrying rescued/stale earlier messages forbids ignore.
+    win_earlier = m.MergeWindow(1, 30, first_message="嗯")
+    win_earlier.earlier = [m.BufferedMessage((0, 0, 0), ["- 上一轮没回的话"], [])]
+    assert not plugin_turn._ignore_allowed(ev_turn, win_earlier)
+    print("ignore verdict and guards OK")
+
+
+async def test_mood_carryover_and_time_context(m) -> None:
+    """Verify cross-turn private mood continuity, TTL, privacy gate, and time hints."""
+    provider = FakeProvider()
+    plugin = m.ReplyMergePlugin(FakeContext(provider=provider), {"think_context": True})
+    ev = FakeEvent(
+        umo="aiocqhttp:FriendMessage:88", sender="u88", private=True, text="睡了吗", order=1
+    )
+    key = m.merge_key(ev)
+
+    # 1. Time context: silent during normal daytime chat, triggers only on
+    # odd hours (23:00-06:59 after quiet pause) or long silence gaps (>= 3h).
+    lt_pm = time.struct_time((2026, 12, 5, 15, 5, 0, 5, 339, -1))
+    assert plugin._time_context(key, local_time=lt_pm, mono_now=1000.0) == ""
+    plugin.last_turn_at[key] = 980.0
+    assert plugin._time_context(key, local_time=lt_pm, mono_now=1000.0) == ""
+    plugin.last_turn_at[key] = 1000.0 - 4 * 3600.0
+    assert (
+        "下午 15:05，距上次对话过了 4 小时"
+        in plugin._time_context(key, local_time=lt_pm, mono_now=1000.0)
+    )
+    plugin.last_turn_at.clear()
+
+    lt_late = time.struct_time((2026, 12, 5, 1, 30, 0, 5, 339, -1))
+    assert "凌晨 01:30" in plugin._time_context(key, local_time=lt_late, mono_now=1000.0)
+    # Ongoing chat at 01:30 (within 15 min cooldown) stays quiet so it doesn't nag.
+    plugin.last_turn_at[key] = 950.0
+    assert plugin._time_context(key, local_time=lt_late, mono_now=1000.0) == ""
+    # After 15+ min pause at 01:30, time awareness triggers again.
+    plugin.last_turn_at[key] = 1000.0 - 1000.0
+    assert "凌晨 01:30" in plugin._time_context(key, local_time=lt_late, mono_now=1000.0)
+    plugin.last_turn_at.clear()
+
+    # 2. Window 1 finishes -> archives unspoken thought into mood_memory.
+    win1 = m.MergeWindow(1, 30, first_message="没事我挺好的")
+    win1.thoughts = [m.Verdict([], "", [], "reply", 2.0, thought="嘴上说没事，其实听着挺委屈的")]
+    win1.waits = [2.0]
+    plugin._archive_chain(key, win1)
+    assert key in plugin.mood_memory
+    assert key in plugin.last_turn_at
+
+    # 3. Window 2's _think sees prior unspoken mood; req.prompt does not.
+    win2 = m.MergeWindow(1, 30, first_message="真的没事")
+    v2 = await plugin._think(ev, win2.first_message, win2, elapsed=0, remaining=30)
+    assert v2 is not None
+    p2 = provider.calls[0]["prompt"]
+    assert "上一轮你藏在心里没说出口的念头" in p2, p2
+    assert "嘴上说没事，其实听着挺委屈的" in p2, p2
+
+    win2.thoughts.append(v2)
+    win2.waits.append(2.0)
+    ev.set_extra("_reply_merge_window", win2)
+    req2 = request("真的没事")
+    await plugin.merge_tail(ev, req2)
+    assert "嘴上说没事，其实听着挺委屈的" not in req2.prompt, req2.prompt
+
+    # 4. TTL expiration purges stale mood entries.
+    expired = plugin._prior_mood_block(key, mono_now=time.monotonic() + m.MOOD_MEMORY_TTL + 10)
+    assert expired == "" and key not in plugin.mood_memory
+
+    # 5. think_context=False hides mood_memory for privacy.
+    plugin._archive_chain(key, win1)
+    plugin.config["think_context"] = False
+    win3 = m.MergeWindow(1, 30, first_message="测试隐私")
+    await plugin._think(ev, win3.first_message, win3, elapsed=0, remaining=30)
+    p3 = provider.calls[-1]["prompt"]
+    assert "嘴上说没事，其实听着挺委屈的" not in p3, p3
+
+    # 6. terminate() clears mood_memory and last_turn_at.
+    await plugin.terminate()
+    assert not plugin.mood_memory and not plugin.last_turn_at
+    print("mood carryover and time context OK")
+
+
 async def run_async_regressions(m):
     """Run scheduling regressions with short, restored timing constants.
 
@@ -1405,6 +1652,9 @@ async def run_async_regressions(m):
         await test_hard_cap_budget(m)
         await test_history_cleanup(m)
         await test_thought_trajectory_and_subtext(m)
+        await test_group_ambient_interjections(m)
+        await test_ignore_verdict_and_guards(m)
+        await test_mood_carryover_and_time_context(m)
         await test_image_message_ownership(m)
         # Host task context belongs to a pipeline and must not escape to later tests.
         for test in (

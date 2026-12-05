@@ -104,5 +104,24 @@
         "hint": "机器人正在打字回复时用户又发了新消息：开启后，旧回复会被悄悄丢弃，新消息并入一次合并回复，不会再连收两条。注意：使用流式回复时已流出的分段收不回来，建议流式场景关闭本项。",
         "type": "bool",
         "default": true
+    },
+    "group_ambient": {
+        "description": "群聊旁听插话",
+        "hint": "群聊等待期间，同群其他成员的发言会以只读旁白附带给思考与最终回复（不拦截对方消息、也不拉长当前等待），避免别人插话后机器人接不上语境。",
+        "type": "bool",
+        "default": true
+    },
+    "allow_ignore": {
+        "description": "允许已读不回（可选）",
+        "hint": "开启后，思考层遇到纯水话或明显结束话题的敷衍回复（如“嗯”“哈哈”）时可选择静默不硬接；仍遵守 min_wait 底线以防误杀连发，携带未回复旧消息时自动禁用。off=关闭（默认）、group=仅群聊、both=群聊和私聊。",
+        "type": "string",
+        "options": ["off", "group", "both"],
+        "default": "off"
+    },
+    "ignore_react": {
+        "description": "已读不回时贴 QQ 表情（仅 aiocqhttp）",
+        "hint": "配合 allow_ignore 使用：选择已读不回且在 QQ（aiocqhttp/NapCat）群聊时，顺手给最后一条消息贴一个贴合情绪的系统表情。其他平台或服务端不支持时自动静默跳过。",
+        "type": "bool",
+        "default": false
     }
 }

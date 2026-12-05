@@ -6,7 +6,7 @@
 
 **让 Bot 像真人一样：先读完、在心里过一遍，再自然地回一条。**
 
-[![Version](https://img.shields.io/badge/version-1.6.0-7c3aed?style=flat-square)](https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/blob/main/metadata.yaml)
+[![Version](https://img.shields.io/badge/version-1.6.1-7c3aed?style=flat-square)](https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/blob/main/metadata.yaml)
 [![AstrBot](https://img.shields.io/badge/AstrBot-v4.x%20(含4.30)-2563eb?style=flat-square)](https://github.com/AstrBotDevs/AstrBot)
 [![License](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)](https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/blob/main/LICENSE)
 [![Stars](https://img.shields.io/github/stars/Ye1xiaotian/astrbot_plugin_reply_merge?style=flat-square&color=f59e0b)](https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/stargazers)
@@ -36,8 +36,8 @@
 
 ## 🚀 核心能力
 
-- **🧠 拟人内心 OS（不只是防抖）**：等待期间由 LLM 以当前生效人格的真实性格产生**未说出口的潜台词**（不写回复草稿、不对你客套），多轮心境变化（`→`）注入最终回复作为情绪底色，出口表达与心里想法自然呼应又不复读。
-- **⏱️ 智能滑动合并**：按「会话 + 发送者」隔离窗口，在会话 LLM 锁之外等待（群聊多人互不阻塞）；零星补发懒评估降本，快速刷屏自动折叠，并发思考全局限流防撞风控。
+- **🧠 拟人内心 OS（不只是防抖）**：等待期间由 LLM 以当前生效人格的真实性格产生**未说出口的潜台词**（不写回复草稿、不对你客套），多轮心境变化（`→`）注入最终回复作为情绪底色；内存短期延续最近心境并在深夜/清晨或久隔重逢时自然感知时间。
+- **⏱️ 智能滑动合并与群聊旁听**：按「会话 + 发送者」隔离窗口，在会话 LLM 锁之外等待；群聊支持只读旁听同群其他成员插话，不拦截也不拉长计时；可选开启「已读不回」及 QQ（`aiocqhttp`）贴表情收尾。
 - **🖼️ 图文统一理解**：多模态模型下，思考层与回复层都能看图；同一窗口每张图只送思考一次，图文按整条消息绑定排序与截断。
 - **🛡️ 稳健兜底**：思考失败或模型超时自动无缝退回随机延迟防抖；支持按群/私聊、会话、用户精细开关；支持热重载排空与未回复消息交接。
 
@@ -91,6 +91,9 @@
 | `disabled_sessions` | `[]` | 不启用防抖的会话名单（完整 `unified_msg_origin` 或纯数字会话 ID） |
 | `disabled_users` | `[]` | 不启用防抖的用户名单（QQ 号 / 平台用户 ID） |
 | `discard_inflight` | `true` | 正在生成回复时用户又发新消息，自动作废旧回复并合并答一次（**流式输出场景请关闭**） |
+| `group_ambient` | `true` | 群聊等待期间只读旁听同群其他成员插话，不拦截对方也不延长当前等待 |
+| `allow_ignore` | `off` | 是否允许遇到纯水话/结束语时已读不回：`off`（关闭）/ `group`（仅群聊）/ `both`（全部） |
+| `ignore_react` | `false` | 配合 `allow_ignore`，在 QQ（`aiocqhttp`）上已读不回时顺手给最后一条消息贴表情 |
 
 </details>
 

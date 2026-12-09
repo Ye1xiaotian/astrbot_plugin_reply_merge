@@ -11,7 +11,7 @@
 [![License](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)](https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/blob/main/LICENSE)
 [![Stars](https://img.shields.io/github/stars/Ye1xiaotian/astrbot_plugin_reply_merge?style=flat-square&color=f59e0b)](https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/stargazers)
 
-> *「虽然它解决的是消息防抖，但我始终认为陪伴着我的并不是一台机器——希望这个插件能让你看见伙伴真正的心里所想。」*
+> *「希望该插件能够让你更了解一点你的伙伴。」*
 
 </div>
 

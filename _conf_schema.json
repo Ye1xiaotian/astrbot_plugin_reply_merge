@@ -123,5 +123,29 @@
         "hint": "配合 allow_ignore 使用：选择已读不回且在 QQ（aiocqhttp/NapCat）群聊时，顺手给最后一条消息贴一个贴合情绪的系统表情。其他平台或服务端不支持时自动静默跳过。",
         "type": "bool",
         "default": false
+    },
+    "thought_cmd_trigger": {
+        "description": "查看思维链的自定义触发词",
+        "hint": "在聊天里查看最近一轮内心思考的指令触发词（支持多个，用英文逗号分隔，默认「思维链,thoughts,思考链」）。留空则关闭聊天指令，仅通过 AstrBot 网页端「思维链剧场」查看。",
+        "type": "string",
+        "default": "思维链,thoughts,思考链"
+    },
+    "thought_cmd_permission": {
+        "description": "聊天指令查看权限",
+        "hint": "控制谁可以在聊天中使用思维链查看指令：all=所有用户（默认）、admin=仅管理员、private=仅私聊、off=关闭聊天指令。",
+        "type": "string",
+        "options": ["all", "admin", "private", "off"],
+        "default": "all"
+    },
+    "thought_history_limit": {
+        "description": "思维链历史持久化条数上限",
+        "hint": "持久化保存到插件数据目录的思维链记录最大条数（用于 WebUI「思维链剧场」和重启后保留记录），超出时自动清理最旧记录。设为 0 表示仅保留内存记录不落盘。",
+        "type": "int",
+        "default": 300,
+        "slider": {
+            "min": 0,
+            "max": 2000,
+            "step": 50
+        }
     }
 }

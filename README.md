@@ -6,7 +6,7 @@
 
 **让 Bot 像真人一样：先读完、在心里过一遍，再自然地回一条。**
 
-[![Version](https://img.shields.io/badge/version-1.6.1-7c3aed?style=flat-square)](https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/blob/main/metadata.yaml)
+[![Version](https://img.shields.io/badge/version-1.6.2-7c3aed?style=flat-square)](https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/blob/main/metadata.yaml)
 [![AstrBot](https://img.shields.io/badge/AstrBot-v4.x%20(含4.30)-2563eb?style=flat-square)](https://github.com/AstrBotDevs/AstrBot)
 [![License](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)](https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/blob/main/LICENSE)
 [![Stars](https://img.shields.io/github/stars/Ye1xiaotian/astrbot_plugin_reply_merge?style=flat-square&color=f59e0b)](https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/stargazers)
@@ -50,7 +50,7 @@
    https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge
    ```
 2. 安装或更新后**重载插件**即可生效（无任何第三方 Python 依赖）。
-3. 思考层默认沿用会话当前模型；若想更快更省，可在插件配置的「思考所用模型」下拉栏中选择一个便宜快速的模型 ID。
+3. 思考层默认沿用会话当前模型；若想更快更省，可在插件配置的「思考所用模型」下拉栏中选择一个便宜快速的模型。
 
 ---
 

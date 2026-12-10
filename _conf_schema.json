@@ -56,9 +56,10 @@
         "default": true
     },
     "think_provider_id": {
-        "description": "思考所用模型 Provider ID（可选）",
-        "hint": "留空则使用会话当前模型。可填写一个更快更便宜的小模型 ID，思考更快、成本更低。",
+        "description": "思考所用模型（可选）",
+        "hint": "从模型提供商的「对话」模型中选择。留空则使用会话当前模型。",
         "type": "string",
+        "_special": "select_provider",
         "default": ""
     },
     "think_style": {

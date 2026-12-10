@@ -13,6 +13,12 @@
 - 对不支持 `register_web_api` 的旧版 AstrBot 自动静默降级，不报错
 - 新增自定义触发词与权限边界、SQLite 持久化与滚动裁剪、WebUI API 与旧版降级共 3 组回归测试（全部 24 组离线逻辑测试通过）
 
+## 1.6.2（2026-12-10）
+
+优化：
+
+- **思考模型配置升级为原生下拉选择器**（感谢 [@Gentle-Code0](https://github.com/Gentle-Code0) 的 PR #3）：为 `think_provider_id` 添加 `_special: "select_provider"` 属性，在 AstrBot WebUI 中直接从「模型提供商 → 对话」下拉选择思考模型，避免手动填错 Provider ID 导致静默回退；清空选项仍沿用会话当前模型
+
 ## 1.6.1（2026-12-05）
 
 新能力：

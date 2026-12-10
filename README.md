@@ -51,7 +51,7 @@
    https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge
    ```
 2. 安装或更新后**重载插件**即可生效（无任何第三方 Python 依赖）。
-3. 思考层默认沿用会话当前模型；若想更快更省，可在插件配置里给 `think_provider_id` 填一个便宜快速的模型 ID。
+3. 思考层默认沿用会话当前模型；若想更快更省，可在插件配置的「思考所用模型」下拉栏中选择一个便宜快速的模型。
 
 ---
 
@@ -79,7 +79,7 @@
 | 配置项 | 默认值 | 说明 |
 | --- | --- | --- |
 | `enable_thinking` | `true` | 开启思维链思考；关闭后退回纯随机延迟防抖 |
-| `think_provider_id` | `""` | 思考所用模型 Provider ID，留空使用会话当前模型 |
+| `think_provider_id` | `""` | 从「模型提供商 → 对话」中选择思考模型。留空使用会话当前模型 |
 | `think_style` | `""` | 手动覆盖思考语气；留空自动跟随当前生效人格，填写后人格原文不发给思考模型（保护隐私） |
 | `think_voice` | `human` | `human`：未说出口的拟人内心 OS（推荐）；`structured`：旧版结构化分析格式 |
 | `think_context` | `true` | 思考时附带最近对话记录，避免把续聊误判为新话题 |

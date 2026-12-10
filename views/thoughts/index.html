@@ -1,12 +1,840 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="dark" data-style="te">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>思维链剧场 · astrbot_plugin_reply_merge</title>
+  <title>内心剧场 · INNER THEATER</title>
   <script src="/api/plugin/page/bridge-sdk.js"></script>
   <style>
+    /* =====================================================================
+       SHARED TOKENS & RESET
+       ===================================================================== */
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
     :root {
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* =====================================================================
+       STYLE A: SWISS EDITORIAL × TEENAGE ENGINEERING (DEFAULT: data-style="te")
+       ===================================================================== */
+    html[data-style="te"] {
+      --bg: #050505;
+      --surface: #0a0a0a;
+      --surface-2: #101010;
+      --surface-hover: #151515;
+      --grid-line: rgba(255, 255, 255, 0.048);
+      --border: rgba(255, 255, 255, 0.12);
+      --border-strong: rgba(255, 255, 255, 0.28);
+      --text: #f3f3f1;
+      --text-2: #a0a09c;
+      --text-3: #646460;
+      --volt: #d4ff00;
+      --volt-ink: #050505;
+      --volt-muted: rgba(5, 5, 5, 0.62);
+      --volt-border: rgba(5, 5, 5, 0.22);
+      --orange: #ff5500;
+      --red: #ff3b30;
+      --live: #d4ff00;
+    }
+
+    html[data-style="te"] body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+    }
+
+    /* 1px Swiss Architectural Grid */
+    html[data-style="te"] body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    /* Film Grain Noise Overlay */
+    html[data-style="te"] body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.04;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ---------- TE TOPBAR ---------- */
+    html[data-style="te"] .topbar {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 0;
+      background: rgba(5, 5, 5, 0.92);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      min-height: 60px;
+    }
+
+    html[data-style="te"] .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 20px;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    html[data-style="te"] .brand-mark {
+      width: 32px;
+      height: 32px;
+      background: var(--volt);
+      color: var(--volt-ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: -0.04em;
+      flex-shrink: 0;
+    }
+
+    html[data-style="te"] .brand-title-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    html[data-style="te"] .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      line-height: 1;
+      text-transform: uppercase;
+    }
+
+    html[data-style="te"] .brand-code {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-3);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    html[data-style="te"] .brand-sub {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--text-3);
+      letter-spacing: 0.06em;
+      margin-top: 3px;
+      text-transform: uppercase;
+    }
+
+    html[data-style="te"] .metrics {
+      display: flex;
+      align-items: stretch;
+      flex: 1;
+    }
+
+    html[data-style="te"] .metric {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 6px 18px;
+      border-right: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-3);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    html[data-style="te"] .metric-val {
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    html[data-style="te"] .metric-sep { display: none; }
+
+    html[data-style="te"] .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 16px;
+      flex-shrink: 0;
+    }
+
+    html[data-style="te"] .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-2);
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 2px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.14s, border-color 0.14s, color 0.14s, transform 0.12s;
+    }
+
+    html[data-style="te"] .btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    html[data-style="te"] .btn:active { transform: translateY(1px); }
+    html[data-style="te"] .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    html[data-style="te"] .btn-volt.is-on,
+    html[data-style="te"] .btn-style {
+      border-color: var(--volt);
+      color: var(--volt);
+    }
+
+    html[data-style="te"] .btn-volt.is-on {
+      background: var(--volt);
+      color: var(--volt-ink);
+    }
+
+    html[data-style="te"] .btn-live.is-on {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    html[data-style="te"] .btn-danger:hover {
+      border-color: var(--red);
+      color: var(--red);
+      background: rgba(255, 59, 48, 0.1);
+    }
+
+    html[data-style="te"] .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-3);
+    }
+
+    html[data-style="te"] .btn-live.is-on .live-dot {
+      background: var(--volt);
+      box-shadow: 0 0 8px var(--volt);
+      animation: te-blink 1.8s steps(2, start) infinite;
+    }
+
+    @keyframes te-blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    /* ---------- TE LAYOUT & SIDEBAR ---------- */
+    .layout {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      flex: 1;
+      min-height: 0;
+    }
+
+    html[data-style="te"] .sidebar {
+      border-right: 1px solid var(--border);
+      background: rgba(8, 8, 8, 0.9);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    html[data-style="te"] .sidebar-head {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      color: var(--text-3);
+      pointer-events: none;
+    }
+
+    html[data-style="te"] .search-input {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px 0 30px;
+      border-radius: 2px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    html[data-style="te"] .search-input::placeholder { color: var(--text-3); }
+    html[data-style="te"] .search-input:focus { border-color: var(--volt); }
+
+    html[data-style="te"] .filter-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid var(--border);
+    }
+
+    html[data-style="te"] .tab {
+      border: none;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-3);
+      padding: 5px 4px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s, color 0.14s;
+    }
+
+    html[data-style="te"] .tab:last-child { border-right: none; }
+    html[data-style="te"] .tab:hover { color: var(--text); background: var(--surface-hover); }
+    html[data-style="te"] .tab.active {
+      background: var(--volt);
+      color: var(--volt-ink);
+    }
+
+    html[data-style="te"] .session-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    html[data-style="te"] .session-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.14s;
+    }
+
+    html[data-style="te"] .session-item:hover { background: var(--surface-hover); }
+    html[data-style="te"] .session-item.active {
+      background: rgba(212, 255, 0, 0.08);
+    }
+
+    html[data-style="te"] .session-item.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--volt);
+    }
+
+    html[data-style="te"] .avatar {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    html[data-style="te"] .session-item.active .avatar {
+      background: var(--volt);
+      border-color: var(--volt);
+      color: var(--volt-ink);
+    }
+
+    .session-content { flex: 1; min-width: 0; }
+    .session-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+
+    html[data-style="te"] .session-name {
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: -0.01em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    html[data-style="te"] .session-time {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--text-3);
+      flex-shrink: 0;
+    }
+
+    html[data-style="te"] .session-preview {
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--text-2);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ---------- TE MAIN CANVAS ---------- */
+    .main {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    html[data-style="te"] .main-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(5, 5, 5, 0.85);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-3);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    html[data-style="te"] .scope-title {
+      color: var(--text);
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    html[data-style="te"] .xray-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    html[data-style="te"] .legend-chip {
+      padding: 2px 7px;
+      background: var(--volt);
+      color: var(--volt-ink);
+      font-weight: 700;
+      font-size: 10px;
+    }
+
+    .records-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+    }
+
+    html[data-style="te"] .records {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ---------- TE OPTICAL X-RAY CARD ---------- */
+    html[data-style="te"] .te-card {
+      position: relative;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: border-color 0.2s;
+      overflow: hidden;
+    }
+
+    html[data-style="te"] .te-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    html[data-style="te"] .te-card.is-locked {
+      border-color: var(--volt);
+    }
+
+    html[data-style="te"] .te-card.is-entering {
+      opacity: 0;
+      transform: translateY(10px);
+      animation: card-enter 0.42s var(--ease-out) forwards;
+      animation-delay: var(--enter-delay, 0ms);
+    }
+
+    html[data-style="te"] .te-card.is-fresh {
+      animation: card-enter 0.45s var(--ease-out) forwards, te-flash 1.4s var(--ease-out);
+    }
+
+    @keyframes te-flash {
+      0% { border-color: var(--volt); }
+      100% { border-color: var(--border); }
+    }
+
+    /* Card hardware header */
+    html[data-style="te"] .te-card-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-3);
+      letter-spacing: 0.04em;
+    }
+
+    html[data-style="te"] .te-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    html[data-style="te"] .te-ch-tag {
+      padding: 1px 6px;
+      border: 1px solid var(--border-strong);
+      color: var(--text-2);
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    html[data-style="te"] .te-session-name {
+      color: var(--text);
+      font-weight: 700;
+      font-family: var(--sans);
+      font-size: 13px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    html[data-style="te"] .te-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    html[data-style="te"] .te-lock-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      border: 1px solid var(--border);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-3);
+      cursor: pointer;
+      background: transparent;
+      font-family: var(--mono);
+      transition: all 0.16s;
+    }
+
+    html[data-style="te"] .te-lock-indicator:hover {
+      border-color: var(--volt);
+      color: var(--volt);
+    }
+
+    html[data-style="te"] .te-card.is-locked .te-lock-indicator {
+      background: var(--volt);
+      border-color: var(--volt);
+      color: var(--volt-ink);
+    }
+
+    html[data-style="te"] .te-tag-ignore {
+      padding: 1px 6px;
+      border: 1px solid var(--orange);
+      color: var(--orange);
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    html[data-style="te"] .te-tag-fallback {
+      padding: 1px 6px;
+      border: 1px solid var(--red);
+      color: var(--red);
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    /* Interactive X-Ray Stage */
+    html[data-style="te"] .xray-stage {
+      position: relative;
+      cursor: crosshair;
+      user-select: none;
+      min-height: 156px;
+      display: grid;
+    }
+
+    html[data-style="te"] .te-card.is-locked .xray-stage {
+      cursor: pointer;
+      user-select: text;
+    }
+
+    html[data-style="te"] .xray-surface,
+    html[data-style="te"] .xray-inner {
+      grid-area: 1 / 1;
+      padding: 22px 24px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    /* Surface layer: User's incoming words */
+    html[data-style="te"] .xray-surface {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    html[data-style="te"] .te-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-3);
+    }
+
+    html[data-style="te"] .te-msgs {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    html[data-style="te"] .te-msg-line {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.5;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+      padding-left: 12px;
+      border-left: 2px solid var(--border-strong);
+    }
+
+    html[data-style="te"] .te-surface-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--text-3);
+      letter-spacing: 0.05em;
+    }
+
+    html[data-style="te"] .te-hint-volt {
+      color: var(--volt);
+      font-weight: 700;
+    }
+
+    /* X-Ray Inner Layer: High-saturation Acid Volt #D4FF00 + Black ink */
+    html[data-style="te"] .xray-inner {
+      background: var(--volt);
+      color: var(--volt-ink);
+      clip-path: circle(0px at var(--lx, -200px) var(--ly, -200px));
+      will-change: clip-path;
+      pointer-events: none;
+    }
+
+    html[data-style="te"] .te-card.is-locked .xray-inner {
+      clip-path: circle(155% at var(--lx, 50%) var(--ly, 50%));
+      transition: clip-path 0.48s var(--ease-out);
+      pointer-events: auto;
+    }
+
+    html[data-style="te"] .te-card.is-unlocking .xray-inner {
+      transition: clip-path 0.34s var(--ease-out);
+    }
+
+    html[data-style="te"] .xray-inner .te-kicker {
+      color: var(--volt-muted);
+    }
+
+    html[data-style="te"] .te-thought-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    html[data-style="te"] .te-thought-item {
+      padding-left: 12px;
+      border-left: 2px solid var(--volt-ink);
+    }
+
+    html[data-style="te"] .te-thought-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--volt-muted);
+      letter-spacing: 0.08em;
+    }
+
+    html[data-style="te"] .te-thought-text {
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.65;
+      color: var(--volt-ink);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    html[data-style="te"] .te-ambient {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--volt-muted);
+      padding-top: 8px;
+      border-top: 1px dashed var(--volt-border);
+    }
+
+    html[data-style="te"] .te-copy-btn {
+      appearance: none;
+      border: 1px solid var(--volt-ink);
+      background: transparent;
+      color: var(--volt-ink);
+      padding: 1px 7px;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.14s, color 0.14s;
+    }
+
+    html[data-style="te"] .te-copy-btn:hover {
+      background: var(--volt-ink);
+      color: var(--volt);
+    }
+
+    /* Optical Reticle Ring (follows mouse at 60fps damped) */
+    html[data-style="te"] .xray-lens {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 244px;
+      height: 244px;
+      margin: -122px 0 0 -122px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(5, 5, 5, 0.85);
+      box-shadow:
+        0 0 0 1px rgba(212, 255, 0, 0.9),
+        inset 0 0 0 1px rgba(5, 5, 5, 0.25);
+      pointer-events: none;
+      opacity: 0;
+      transform: translate3d(-400px, -400px, 0) scale(0.86);
+      transition: opacity 0.2s var(--ease-out);
+      z-index: 6;
+    }
+
+    html[data-style="te"] .xray-lens.is-active {
+      opacity: 1;
+    }
+
+    /* Crosshair ticks inside the optical lens */
+    html[data-style="te"] .xray-lens::before,
+    html[data-style="te"] .xray-lens::after {
+      content: "";
+      position: absolute;
+      background: rgba(5, 5, 5, 0.45);
+    }
+
+    html[data-style="te"] .xray-lens::before {
+      top: 50%;
+      left: 8px;
+      right: 8px;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(5,5,5,0.7) 0 14px, transparent 14px calc(100% - 14px), rgba(5,5,5,0.7) calc(100% - 14px) 100%);
+    }
+
+    html[data-style="te"] .xray-lens::after {
+      left: 50%;
+      top: 8px;
+      bottom: 8px;
+      width: 1px;
+      background: linear-gradient(180deg, rgba(5,5,5,0.7) 0 14px, transparent 14px calc(100% - 14px), rgba(5,5,5,0.7) calc(100% - 14px) 100%);
+    }
+
+    html[data-style="te"] .lens-readout {
+      position: absolute;
+      bottom: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 1px 6px;
+      background: var(--bg);
+      border: 1px solid var(--volt);
+      color: var(--volt);
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+
+    /* =====================================================================
+       STYLE B: EDITORIAL JOURNAL (TOGGLEABLE: data-style="journal")
+       ===================================================================== */
+    html[data-style="journal"] {
       --bg: #f6f4ef;
       --bg-glow-1: rgba(124, 108, 240, 0.08);
       --bg-glow-2: rgba(236, 148, 128, 0.08);
@@ -32,17 +860,11 @@
       --red: #d9464f;
       --red-soft: rgba(217, 70, 79, 0.10);
       --live: #10b981;
-      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
       --shadow-card: 0 8px 28px -8px rgba(20, 24, 38, 0.07), 0 1px 3px rgba(20, 24, 38, 0.04);
-      --shadow-hover: 0 16px 38px -10px rgba(20, 24, 38, 0.11), 0 2px 6px rgba(20, 24, 38, 0.05);
-      --radius-lg: 18px;
-      --radius-md: 12px;
-      --radius-sm: 9px;
-      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --shadow-hover: 0 16px 38px -10px rgba(20, 24, 38, 0.11);
     }
 
-    html[data-theme="dark"] {
+    html[data-style="journal"][data-theme="dark"] {
       --bg: #0c0e14;
       --bg-glow-1: rgba(129, 140, 248, 0.11);
       --bg-glow-2: rgba(232, 141, 168, 0.07);
@@ -68,49 +890,28 @@
       --red: #f87171;
       --red-soft: rgba(248, 113, 113, 0.13);
       --live: #34d399;
-      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
       --shadow-card: 0 12px 34px -10px rgba(0, 0, 0, 0.45), inset 0 1px 0 var(--highlight);
-      --shadow-hover: 0 20px 44px -12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      --shadow-hover: 0 20px 44px -12px rgba(0, 0, 0, 0.6);
     }
 
-    * { box-sizing: border-box; }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
+    html[data-style="journal"] body {
       background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-      font-size: 14px;
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-      text-rendering: optimizeLegibility;
+      font-family: var(--sans);
     }
 
-    /* Ambient background light */
-    body::before {
+    html[data-style="journal"] body::before {
       content: "";
       position: fixed;
       inset: 0;
       pointer-events: none;
+      z-index: 0;
       background:
         radial-gradient(680px 380px at 14% -4%, var(--bg-glow-1), transparent 70%),
         radial-gradient(560px 340px at 88% 6%, var(--bg-glow-2), transparent 72%);
-      z-index: 0;
     }
 
-    .app {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      overflow: hidden;
-    }
-
-    /* Top bar */
-    .topbar {
+    html[data-style="journal"] .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -118,836 +919,225 @@
       padding: 14px 22px;
       background: var(--surface);
       backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-    }
-
-    .brand-mark {
-      width: 36px;
-      height: 36px;
-      border-radius: 12px;
+    html[data-style="journal"] .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    html[data-style="journal"] .brand-mark {
+      width: 36px; height: 36px; border-radius: 12px;
       background: linear-gradient(135deg, var(--accent-soft), var(--warm-soft));
       border: 1px solid var(--border-strong);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--accent);
-      flex-shrink: 0;
-      box-shadow: var(--shadow-sm);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--accent); font-family: var(--mono); font-weight: 800; font-size: 13px; flex-shrink: 0;
     }
-
-    .brand-title-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .brand-title {
-      font-size: 15.5px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    .brand-sub {
-      font-size: 12px;
-      color: var(--text-3);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .metrics {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-      color: var(--text-2);
-      font-size: 12.5px;
-    }
-
-    .metric {
-      display: inline-flex;
-      align-items: baseline;
-      gap: 5px;
-    }
-
-    .metric-val {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .metric-sep {
-      width: 1px;
-      height: 12px;
-      background: var(--border-strong);
-    }
-
-    .actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .btn {
-      appearance: none;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text-2);
-      height: 32px;
-      padding: 0 12px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 500;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
+    html[data-style="journal"] .brand-title { font-size: 15.5px; font-weight: 700; }
+    html[data-style="journal"] .brand-code { display: none; }
+    html[data-style="journal"] .brand-sub { font-size: 12px; color: var(--text-3); }
+    html[data-style="journal"] .metrics { display: flex; align-items: center; gap: 16px; font-size: 12.5px; color: var(--text-2); }
+    html[data-style="journal"] .metric { display: inline-flex; align-items: baseline; gap: 5px; }
+    html[data-style="journal"] .metric-val { font-size: 14px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+    html[data-style="journal"] .metric-sep { width: 1px; height: 12px; background: var(--border-strong); }
+    html[data-style="journal"] .actions { display: flex; align-items: center; gap: 8px; }
+    html[data-style="journal"] .btn {
+      appearance: none; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2);
+      height: 32px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 500;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
       transition: transform 0.16s var(--ease-out), background 0.18s, border-color 0.18s, color 0.18s;
     }
+    html[data-style="journal"] .btn:hover { background: var(--surface-hover); border-color: var(--border-strong); color: var(--text); }
+    html[data-style="journal"] .btn:active { transform: scale(0.96); }
+    html[data-style="journal"] .btn-volt { display: none; }
+    html[data-style="journal"] .btn-style { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    html[data-style="journal"] .btn-danger:hover { border-color: rgba(248, 113, 113, 0.4); background: var(--red-soft); color: var(--red); }
+    html[data-style="journal"] .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); }
+    html[data-style="journal"] .btn-live.is-on .live-dot { background: var(--live); box-shadow: 0 0 8px var(--live); }
 
-    .btn:hover {
-      background: var(--surface-hover);
-      border-color: var(--border-strong);
-      color: var(--text);
-    }
-
-    .btn:active { transform: scale(0.96); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    .btn-live {
-      color: var(--text);
-      border-color: var(--border-strong);
-    }
-
-    .btn-danger:hover {
-      border-color: rgba(248, 113, 113, 0.4);
-      background: var(--red-soft);
-      color: var(--red);
-    }
-
-    .live-dot {
-      position: relative;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--text-3);
-      transition: background 0.25s;
-    }
-
-    .btn-live.is-on .live-dot {
-      background: var(--live);
-    }
-
-    .btn-live.is-on .live-dot::after {
-      content: "";
-      position: absolute;
-      inset: -4px;
-      border-radius: 50%;
-      border: 1.5px solid var(--live);
-      animation: pulse-ring 2.2s var(--ease-out) infinite;
-    }
-
-    @keyframes pulse-ring {
-      0% { transform: scale(0.6); opacity: 0.75; }
-      100% { transform: scale(1.9); opacity: 0; }
-    }
-
-    .spin {
-      animation: spin 0.75s linear infinite;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
-    /* Main split layout */
-    .layout {
-      display: grid;
-      grid-template-columns: 300px minmax(0, 1fr);
-      flex: 1;
-      min-height: 0;
-    }
-
-    /* Sidebar */
-    .sidebar {
+    html[data-style="journal"] .sidebar {
       border-right: 1px solid var(--border);
       background: var(--surface);
       backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
+      display: flex; flex-direction: column; min-height: 0;
     }
-
-    .sidebar-head {
-      padding: 14px 14px 12px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+    html[data-style="journal"] .sidebar-head { padding: 14px 14px 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+    html[data-style="journal"] .search-input {
+      width: 100%; height: 34px; padding: 0 12px 0 32px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px; outline: none;
     }
-
-    .search-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
+    html[data-style="journal"] .search-input:focus { border-color: var(--accent); }
+    html[data-style="journal"] .filter-tabs { display: flex; gap: 6px; }
+    html[data-style="journal"] .tab {
+      border: 1px solid transparent; background: transparent; color: var(--text-3);
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; cursor: pointer;
     }
-
-    .search-icon {
-      position: absolute;
-      left: 11px;
-      color: var(--text-3);
-      pointer-events: none;
+    html[data-style="journal"] .tab.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    html[data-style="journal"] .session-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+    html[data-style="journal"] .session-item {
+      position: relative; display: flex; align-items: center; gap: 11px; padding: 10px 12px;
+      border-radius: 12px; border: 1px solid transparent; cursor: pointer; transition: background 0.18s;
     }
-
-    .search-input {
-      width: 100%;
-      height: 34px;
-      padding: 0 12px 0 32px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 13px;
-      outline: none;
-      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    html[data-style="journal"] .session-item:hover { background: var(--surface-hover); }
+    html[data-style="journal"] .session-item.active { background: var(--accent-soft); border-color: rgba(139, 149, 255, 0.24); }
+    html[data-style="journal"] .avatar {
+      width: 34px; height: 34px; border-radius: 11px; display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; flex-shrink: 0; background: var(--surface-2); color: var(--text-2);
     }
-
-    .search-input::placeholder { color: var(--text-3); }
-    .search-input:focus {
-      border-color: var(--accent);
-      background: var(--surface-solid);
-      box-shadow: 0 0 0 3px var(--accent-soft);
+    html[data-style="journal"] .avatar-all { background: var(--accent-soft); color: var(--accent); }
+    html[data-style="journal"] .avatar-group { background: var(--purple-soft); color: var(--purple); }
+    html[data-style="journal"] .avatar-private { background: var(--warm-soft); color: var(--warm); }
+    html[data-style="journal"] .session-name { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    html[data-style="journal"] .session-time { font-size: 11px; color: var(--text-3); flex-shrink: 0; }
+    html[data-style="journal"] .session-preview { margin-top: 2px; font-size: 12px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    html[data-style="journal"] .main-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 26px; border-bottom: 1px solid var(--border); font-size: 12.5px; color: var(--text-3); flex-shrink: 0;
     }
-
-    .filter-tabs {
-      display: flex;
-      gap: 6px;
-    }
-
-    .tab {
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text-3);
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.2s var(--ease-out);
-    }
-
-    .tab:hover { color: var(--text); background: var(--surface-2); }
-    .tab.active {
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-weight: 600;
-    }
-
-    .session-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .session-item {
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      padding: 10px 12px;
-      border-radius: var(--radius-md);
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: background 0.2s var(--ease-out), border-color 0.2s, transform 0.16s var(--ease-out);
-    }
-
-    .session-item:hover { background: var(--surface-hover); }
-    .session-item:active { transform: scale(0.985); }
-
-    .session-item.active {
-      background: var(--accent-soft);
-      border-color: rgba(139, 149, 255, 0.24);
-    }
-
-    .session-item.active::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 10px;
-      bottom: 10px;
-      width: 3px;
-      border-radius: 0 4px 4px 0;
-      background: linear-gradient(180deg, var(--accent), var(--accent-2));
-    }
-
-    .avatar {
-      width: 34px;
-      height: 34px;
-      border-radius: 11px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
-      font-weight: 700;
-      flex-shrink: 0;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text-2);
-    }
-
-    .avatar-all { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
-    .avatar-group { background: var(--purple-soft); color: var(--purple); border-color: transparent; }
-    .avatar-private { background: var(--warm-soft); color: var(--warm); border-color: transparent; }
-
-    .session-content {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .session-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-
-    .session-name {
-      font-weight: 600;
-      font-size: 13px;
-      color: var(--text);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .session-time {
-      font-size: 11px;
-      color: var(--text-3);
-      font-variant-numeric: tabular-nums;
-      flex-shrink: 0;
-    }
-
-    .session-preview {
-      margin-top: 2px;
-      font-size: 12px;
-      color: var(--text-2);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    /* Main reading canvas */
-    .main {
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-      overflow: hidden;
-    }
-
-    .main-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 26px;
-      border-bottom: 1px solid var(--border);
-      font-size: 12.5px;
-      color: var(--text-3);
-      flex-shrink: 0;
-    }
-
-    .scope-title {
-      color: var(--text);
-      font-weight: 600;
-      font-size: 13.5px;
-    }
-
-    .records-scroll {
-      flex: 1;
-      overflow-y: auto;
-      padding: 22px 26px 40px;
-    }
-
-    .records {
-      max-width: 860px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
+    html[data-style="journal"] .scope-title { color: var(--text); font-weight: 600; font-size: 13.5px; }
+    html[data-style="journal"] .xray-legend { display: none; }
+    html[data-style="journal"] .records { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
 
     /* Journal card */
-    .card {
+    .j-card {
       background: var(--surface);
       backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
+      border-radius: 18px;
       box-shadow: var(--shadow-card);
       overflow: hidden;
-      transition: transform 0.28s var(--ease-out), border-color 0.28s, box-shadow 0.28s var(--ease-out);
+      transition: transform 0.25s var(--ease-out), border-color 0.25s, box-shadow 0.25s;
     }
+    .j-card:hover { transform: translateY(-2px); border-color: var(--border-strong); box-shadow: var(--shadow-hover); }
+    .j-card.is-entering { opacity: 0; transform: translateY(14px); animation: card-enter 0.45s var(--ease-out) forwards; animation-delay: var(--enter-delay, 0ms); }
+    .j-head { display: flex; align-items: center; justify-content: space-between; padding: 13px 20px; border-bottom: 1px solid var(--border); gap: 10px; }
+    .j-who { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13.5px; }
+    .j-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warm); }
+    .j-dot.group { background: var(--purple); }
+    .j-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-3); }
+    .j-body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 16px; }
+    .j-quote { position: relative; padding-left: 14px; }
+    .j-quote::before { content: ""; position: absolute; left: 0; top: 3px; bottom: 3px; width: 2.5px; border-radius: 4px; background: linear-gradient(180deg, var(--warm), var(--accent)); opacity: 0.72; }
+    .j-kicker { font-size: 11px; font-weight: 600; color: var(--text-3); margin-bottom: 8px; }
+    .j-msg { padding: 8px 13px; border-radius: 11px; background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 6px; font-size: 13.5px; white-space: pre-wrap; word-break: break-word; }
+    .j-timeline { position: relative; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; }
+    .j-timeline::before { content: ""; position: absolute; left: 6px; top: 12px; bottom: 12px; width: 1.5px; background: var(--border-strong); }
+    .j-step { position: relative; padding: 12px 15px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+    .j-step::before { content: ""; position: absolute; left: -20px; top: 16px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+    .j-step-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; font-family: var(--mono); font-size: 11px; color: var(--text-3); }
+    .j-prose { white-space: pre-wrap; word-break: break-word; line-height: 1.75; }
+    .j-tag { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .j-tag.ignore { background: var(--purple-soft); color: var(--purple); }
+    .j-tag.fallback { background: var(--red-soft); color: var(--red); }
+    .j-tag.wait { background: var(--amber-soft); color: var(--amber); }
 
-    .card:hover {
-      transform: translateY(-2px);
-      border-color: var(--border-strong);
-      box-shadow: var(--shadow-hover);
-    }
-
-    .card.is-entering {
-      opacity: 0;
-      transform: translateY(14px);
-      animation: card-enter 0.5s var(--ease-out) forwards;
-      animation-delay: var(--enter-delay, 0ms);
-    }
-
-    .card.is-fresh {
-      animation: card-enter 0.55s var(--ease-out) forwards, card-glow 1.8s var(--ease-out);
-    }
-
+    /* Shared utilities */
     @keyframes card-enter {
-      from { opacity: 0; transform: translateY(14px); }
+      from { opacity: 0; transform: translateY(12px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
-    @keyframes card-glow {
-      0% { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-card); }
-      100% { border-color: var(--border); box-shadow: var(--shadow-card); }
-    }
+    .spin { animation: spin 0.75s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 13px 20px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .card-who {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      min-width: 0;
-    }
-
-    .kind-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-
-    .kind-dot.group { background: var(--purple); }
-    .kind-dot.private { background: var(--warm); }
-
-    .card-title {
-      font-weight: 600;
-      font-size: 13.5px;
-      color: var(--text);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .card-meta {
-      display: flex;
-      align-items: center;
-      gap: 10px;
+    .banner-error {
+      margin: 12px 20px 0;
+      padding: 10px 14px;
+      border: 1px solid var(--red);
+      background: rgba(255, 59, 48, 0.12);
+      color: var(--red);
+      font-family: var(--mono);
       font-size: 12px;
-      color: var(--text-3);
-      font-variant-numeric: tabular-nums;
-      flex-shrink: 0;
+      display: none;
     }
 
-    .subtle-tag {
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-    }
-
-    .subtle-tag.ignore { background: var(--purple-soft); color: var(--purple); }
-    .subtle-tag.fallback { background: var(--red-soft); color: var(--red); }
-    .subtle-tag.wait { background: var(--amber-soft); color: var(--amber); }
-
-    .card-body {
-      padding: 18px 20px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-
-    /* Prompt quote section */
-    .quote-block {
-      position: relative;
-      padding-left: 14px;
-    }
-
-    .quote-block::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 3px;
-      bottom: 3px;
-      width: 2.5px;
-      border-radius: 4px;
-      background: linear-gradient(180deg, var(--warm), var(--accent));
-      opacity: 0.72;
-    }
-
-    .block-kicker {
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      color: var(--text-3);
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .msg-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .msg-line {
-      padding: 8px 13px;
-      border-radius: 11px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-size: 13.5px;
-      line-height: 1.6;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .ambient-box {
-      margin-top: 8px;
-      font-size: 12px;
-      color: var(--text-3);
-    }
-
-    .ambient-box summary {
-      cursor: pointer;
-      user-select: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 2px 0;
-      transition: color 0.15s;
-    }
-
-    .ambient-box summary:hover { color: var(--text-2); }
-
-    .ambient-list {
-      margin: 6px 0 0;
-      padding: 8px 12px 8px 24px;
-      border-radius: 10px;
-      background: var(--surface-2);
-      color: var(--text-2);
-    }
-
-    /* Inner monologue timeline */
-    .thoughts-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .timeline {
-      position: relative;
-      padding-left: 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .timeline::before {
-      content: "";
-      position: absolute;
-      left: 7px;
-      top: 12px;
-      bottom: 12px;
-      width: 1.5px;
-      background: linear-gradient(180deg, var(--accent-soft), var(--border-strong) 50%, transparent);
-    }
-
-    .step {
-      position: relative;
-      padding: 13px 16px;
-      border-radius: 13px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      transition: border-color 0.2s, background 0.2s;
-    }
-
-    .step:hover {
-      border-color: var(--border-strong);
-      background: var(--surface-hover);
-    }
-
-    .step::before {
-      content: "";
-      position: absolute;
-      left: -21px;
-      top: 17px;
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 0 3px var(--surface-solid), 0 0 10px var(--accent-soft);
-    }
-
-    .step.step-wait::before { background: var(--amber); }
-    .step.step-ignore::before { background: var(--purple); }
-    .step.step-fallback::before { background: var(--red); }
-
-    .step-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-
-    .step-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .step-num {
-      font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, monospace;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-3);
-      letter-spacing: 0.04em;
-    }
-
-    .copy-btn {
-      appearance: none;
-      border: none;
-      background: transparent;
-      color: var(--text-3);
-      padding: 3px 6px;
-      border-radius: 6px;
-      font-size: 11.5px;
-      cursor: pointer;
-      opacity: 0;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      transition: opacity 0.18s, background 0.15s, color 0.15s;
-    }
-
-    .step:hover .copy-btn,
-    .copy-btn:focus-visible {
-      opacity: 1;
-    }
-
-    .copy-btn:hover {
-      background: var(--surface-solid);
-      color: var(--text);
-    }
-
-    .thought-prose {
-      white-space: pre-wrap;
-      word-break: break-word;
-      color: var(--text);
-      font-size: 14px;
-      line-height: 1.78;
-      letter-spacing: 0.01em;
-    }
-
-    .structured-points {
-      margin: 6px 0 0;
-      padding-left: 18px;
-      color: var(--text-2);
-      font-size: 13px;
-    }
-
-    /* Empty & error */
     .empty-state {
       text-align: center;
-      padding: 84px 20px;
+      padding: 90px 20px;
       color: var(--text-3);
-    }
-
-    .empty-orb {
-      width: 56px;
-      height: 56px;
-      margin: 0 auto 16px;
-      border-radius: 18px;
-      background: linear-gradient(135deg, var(--accent-soft), var(--warm-soft));
-      border: 1px solid var(--border-strong);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--accent);
     }
 
     .empty-state h3 {
-      margin: 0 0 6px;
+      margin: 0 0 8px;
       color: var(--text);
-      font-size: 15px;
-      font-weight: 600;
+      font-size: 16px;
+      font-weight: 700;
     }
 
     .empty-state p {
       margin: 0 auto;
-      max-width: 360px;
+      max-width: 380px;
       font-size: 13px;
-      line-height: 1.65;
     }
 
-    .banner-error {
-      margin: 12px 22px 0;
-      padding: 10px 14px;
-      border-radius: 11px;
-      background: var(--red-soft);
-      border: 1px solid rgba(248, 113, 113, 0.35);
-      color: var(--red);
-      font-size: 13px;
-      display: none;
-    }
+    .load-more-wrap { display: flex; justify-content: center; padding-top: 8px; }
 
-    .load-more-wrap {
-      display: flex;
-      justify-content: center;
-      padding-top: 6px;
-    }
-
-    /* Custom modal & toast */
+    /* Modal & Toast */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 40;
-      background: rgba(6, 8, 14, 0.55);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(4px);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 20px;
     }
-
-    .modal-backdrop.open {
-      display: flex;
-      animation: fade-in 0.18s var(--ease-out);
-    }
-
+    .modal-backdrop.open { display: flex; }
     .modal-card {
       width: 100%;
       max-width: 380px;
-      background: var(--surface-solid);
-      border: 1px solid var(--border-strong);
-      border-radius: 16px;
+      background: #0e0e0e;
+      color: #f3f3f1;
+      border: 1px solid rgba(255, 255, 255, 0.22);
       padding: 20px 22px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-      animation: modal-pop 0.24s var(--ease-spring);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
     }
-
-    .modal-title {
-      margin: 0 0 8px;
-      font-size: 15px;
-      font-weight: 700;
+    html[data-style="journal"] .modal-card {
+      background: var(--surface-solid);
+      color: var(--text);
+      border-radius: 16px;
+      border-color: var(--border-strong);
     }
-
-    .modal-desc {
-      margin: 0 0 18px;
-      font-size: 13px;
-      color: var(--text-2);
-    }
-
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-    }
-
-    .btn-confirm-danger {
-      background: var(--red);
-      border-color: var(--red);
-      color: #ffffff;
-    }
-
-    .btn-confirm-danger:hover {
-      background: #e13b45;
-      border-color: #e13b45;
-      color: #ffffff;
-    }
+    .modal-title { margin: 0 0 8px; font-size: 15px; font-weight: 700; }
+    .modal-desc { margin: 0 0 18px; font-size: 13px; opacity: 0.78; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
     .toast {
       position: fixed;
       bottom: 22px;
       left: 50%;
-      transform: translateX(-50%) translateY(16px);
-      z-index: 50;
-      padding: 8px 16px;
-      border-radius: 999px;
-      background: var(--surface-solid);
-      border: 1px solid var(--border-strong);
-      color: var(--text);
-      font-size: 12.5px;
-      font-weight: 500;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      transform: translateX(-50%) translateY(14px);
+      z-index: 80;
+      padding: 7px 14px;
+      background: #d4ff00;
+      color: #050505;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.22s var(--ease-out), transform 0.26s var(--ease-out);
+      transition: opacity 0.2s, transform 0.22s var(--ease-out);
     }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
+    html[data-style="journal"] .toast {
+      background: var(--surface-solid);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      font-family: var(--sans);
     }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    @keyframes fade-in {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    @keyframes modal-pop {
-      from { opacity: 0; transform: scale(0.94) translateY(8px); }
-      to { opacity: 1; transform: scale(1) translateY(0); }
-    }
-
-    /* Custom scrollbars */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb {
-      background: var(--border-strong);
-      border-radius: 999px;
-    }
-    ::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); }
 
-    @media (max-width: 900px) {
-      .metrics { display: none; }
-      .layout {
-        grid-template-columns: 1fr;
-        grid-template-rows: 220px minmax(0, 1fr);
-      }
-      .sidebar {
-        border-right: none;
-        border-bottom: 1px solid var(--border);
-      }
-      .records-scroll { padding: 14px 14px 32px; }
+    @media (max-width: 960px) {
+      html[data-style="te"] .metrics,
+      html[data-style="journal"] .metrics { display: none; }
+      .layout { grid-template-columns: 1fr; grid-template-rows: 220px minmax(0, 1fr); }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+      .records-scroll { padding: 14px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -963,35 +1153,42 @@
   <div class="app">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3a6 6 0 0 0-6 6c0 2.2 1.2 4.1 3 5.2V17a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-2.8c1.8-1.1 3-3 3-5.2a6 6 0 0 0-6-6Z"/>
-            <path d="M9.5 21h5"/>
-          </svg>
-        </div>
+        <div class="brand-mark">IT</div>
         <div style="min-width:0;">
           <div class="brand-title-row">
-            <span class="brand-title">思维链剧场</span>
+            <span class="brand-title">内心剧场</span>
+            <span class="brand-code">INNER THEATER // 01</span>
           </div>
-          <div class="brand-sub">那些没说出口的心里话</div>
+          <div class="brand-sub">OPTICAL X-RAY · UNSPOKEN MONOLOGUE</div>
         </div>
       </div>
 
       <div class="metrics" aria-label="统计概览">
-        <span class="metric"><b class="metric-val" id="statRecords">0</b> 篇记录</span>
+        <div class="metric">
+          <b class="metric-val" id="statRecords">0</b>
+          <span>RECORDS / 记录</span>
+        </div>
         <span class="metric-sep"></span>
-        <span class="metric">处理 <b class="metric-val" id="statMessages">0</b> 条消息</span>
+        <div class="metric">
+          <b class="metric-val" id="statMessages">0</b>
+          <span>INPUTS / 消息</span>
+        </div>
         <span class="metric-sep"></span>
-        <span class="metric">合并省下 <b class="metric-val" id="statSaved">0</b> 次调用</span>
+        <div class="metric">
+          <b class="metric-val" id="statSaved">0</b>
+          <span>SAVED / 省下调用</span>
+        </div>
       </div>
 
       <div class="actions">
+        <button class="btn btn-style" id="btnToggleStyle" type="button" title="在 TE 硬件透视风 与 典雅手账风 之间切换">STYLE: TE</button>
+        <button class="btn btn-volt" id="btnLockAll" type="button" title="一键锁定全部卡片的 X 光透视">全开透视</button>
         <button class="btn btn-live is-on" id="btnAutoRefresh" type="button" title="每 5 秒静默同步新记录">
           <span class="live-dot"></span>
-          <span id="autoRefreshLabel">实时监听</span>
+          <span id="autoRefreshLabel">LIVE</span>
         </button>
         <button class="btn" id="btnRefresh" type="button" title="立即刷新">
-          <svg id="refreshIcon" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg id="refreshIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
             <polyline points="21 3 21 9 15 9"/>
           </svg>
@@ -1007,10 +1204,10 @@
       <aside class="sidebar">
         <div class="sidebar-head">
           <div class="search-wrap">
-            <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="search-icon" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
             </svg>
-            <input class="search-input" id="searchInput" type="search" placeholder="搜索原话或心里话..." />
+            <input class="search-input" id="searchInput" type="search" placeholder="SEARCH / 搜索原话或内心..." />
           </div>
           <div class="filter-tabs" id="actionTabs">
             <button class="tab active" data-action="" type="button">全部</button>
@@ -1024,18 +1221,19 @@
       <main class="main">
         <div class="main-head">
           <span class="scope-title" id="currentScopeLabel">全部会话</span>
-          <span id="recordCountLabel">0 条记录</span>
+          <div style="display:flex;align-items:center;gap:14px;">
+            <span class="xray-legend">
+              <span class="legend-chip">X-RAY LENS</span>
+              <span>悬停透视内心 · 点击锁定全开</span>
+            </span>
+            <span id="recordCountLabel">0 RECORDS</span>
+          </div>
         </div>
         <div class="records-scroll" id="recordsScroll">
           <div class="records" id="recordsContainer">
             <div class="empty-state">
-              <div class="empty-orb">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
-                </svg>
-              </div>
-              <h3>正在连接 AstrBot…</h3>
-              <p>正在读取持久化的内心思考记录，请稍候</p>
+              <h3>LINKING ASTRBOT…</h3>
+              <p>正在读取持久化内心思考记录</p>
             </div>
           </div>
         </div>
@@ -1044,13 +1242,13 @@
   </div>
 
   <!-- Confirm clear modal -->
-  <div class="modal-backdrop" id="clearModal" role="dialog" aria-modal="true" aria-labelledby="clearModalTitle">
+  <div class="modal-backdrop" id="clearModal" role="dialog" aria-modal="true">
     <div class="modal-card">
-      <h4 class="modal-title" id="clearModalTitle">清空思维链记录？</h4>
-      <p class="modal-desc" id="clearModalDesc">清空后无法恢复，确定要继续吗？</p>
+      <h4 class="modal-title" id="clearModalTitle">清空内心剧场记录？</h4>
+      <p class="modal-desc" id="clearModalDesc">此操作将永久删除当前范围的持久化记录，无法撤销。</p>
       <div class="modal-actions">
         <button class="btn" id="btnCancelClear" type="button">取消</button>
-        <button class="btn btn-confirm-danger" id="btnConfirmClear" type="button">确认清空</button>
+        <button class="btn btn-danger" id="btnConfirmClear" type="button" style="border-color:var(--red);color:var(--red);">确认清空</button>
       </div>
     </div>
   </div>
@@ -1060,7 +1258,15 @@
   <script>
     (function () {
       let bridge = null;
+      const STORAGE_STYLE_KEY = "inner_theater_ui_style_v1";
+      const savedStyle = (() => {
+        try { return localStorage.getItem(STORAGE_STYLE_KEY) || "te"; } catch (_) { return "te"; }
+      })();
+
       const state = {
+        style: savedStyle === "journal" ? "journal" : "te",
+        lockAll: false,
+        lockedIds: new Set(),
         sessions: [],
         stats: { total_records: 0, total_messages: 0, saved_calls: 0, ignore_count: 0, avg_wait: 0 },
         records: [],
@@ -1079,6 +1285,13 @@
 
       const $ = (id) => document.getElementById(id);
 
+      function applyUiStyle() {
+        document.documentElement.setAttribute("data-style", state.style);
+        $("btnToggleStyle").textContent = state.style === "te" ? "STYLE: TE" : "STYLE: 手账";
+        try { localStorage.setItem(STORAGE_STYLE_KEY, state.style); } catch (_) {}
+      }
+      applyUiStyle();
+
       function escapeHtml(str) {
         return String(str ?? "")
           .replace(/&/g, "&amp;")
@@ -1088,7 +1301,6 @@
           .replace(/'/g, "&#39;");
       }
 
-      // Clean accidental balanced outer parentheses/brackets on each line (for both new & legacy DB records)
       const PAIRS = [["(", ")"], ["（", "）"], ["[", "]"], ["【", "】"], ["*", "*"]];
       function stripOuterPair(line) {
         let s = String(line || "").trim();
@@ -1098,26 +1310,14 @@
             if (!s.startsWith(l) || !s.endsWith(r)) continue;
             const inner = s.slice(l.length, s.length - r.length);
             if (l === r) {
-              if (!inner.includes(l)) {
-                s = inner.trim();
-                changed = true;
-                break;
-              }
+              if (!inner.includes(l)) { s = inner.trim(); changed = true; break; }
             } else {
-              let depth = 0;
-              let ok = true;
+              let depth = 0, ok = true;
               for (const ch of inner) {
                 if (ch === l) depth++;
-                else if (ch === r) {
-                  depth--;
-                  if (depth < 0) { ok = false; break; }
-                }
+                else if (ch === r) { depth--; if (depth < 0) { ok = false; break; } }
               }
-              if (ok && depth === 0) {
-                s = inner.trim();
-                changed = true;
-                break;
-              }
+              if (ok && depth === 0) { s = inner.trim(); changed = true; break; }
             }
           }
           if (!changed) break;
@@ -1126,11 +1326,7 @@
       }
 
       function normalizeThought(text) {
-        return String(text || "")
-          .split(/\r?\n/)
-          .map(stripOuterPair)
-          .filter(Boolean)
-          .join("\n");
+        return String(text || "").split(/\r?\n/).map(stripOuterPair).filter(Boolean).join("\n");
       }
 
       let toastTimer = null;
@@ -1139,18 +1335,13 @@
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove("show"), 1900);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
       }
 
       function showError(msg) {
         const el = $("errorBanner");
-        if (!msg) {
-          el.style.display = "none";
-          el.textContent = "";
-          return;
-        }
-        el.textContent = msg;
-        el.style.display = "block";
+        el.style.display = msg ? "block" : "none";
+        el.textContent = msg || "";
       }
 
       function applyTheme(ctx) {
@@ -1180,13 +1371,13 @@
         const allActive = state.sessionKey === "" ? "active" : "";
         let html = `
           <div class="session-item ${allActive}" data-key="">
-            <div class="avatar avatar-all">全</div>
+            <div class="avatar avatar-all">ALL</div>
             <div class="session-content">
               <div class="session-row">
                 <span class="session-name">全部会话</span>
                 <span class="session-time">${state.stats.total_records || 0}</span>
               </div>
-              <div class="session-preview">按时间倒序翻阅所有内心独白</div>
+              <div class="session-preview">按时间倒序查看全部内心剧场</div>
             </div>
           </div>
         `;
@@ -1216,7 +1407,7 @@
             state.offset = 0;
             state.lastSignature = "";
             renderSessions();
-            loadRecords(false, true);
+            loadRecords(false, true, false);
           });
         });
 
@@ -1225,157 +1416,318 @@
         $("btnClear").textContent = state.sessionKey ? "清空该会话" : "清空全部";
       }
 
-      function renderStepHint(t) {
-        const action = t.action || "wait";
-        if (action === "ignore") {
-          const extra = t.reaction ? ` · ${escapeHtml(t.reaction)}` : "";
-          return `<span class="subtle-tag ignore">已读不回${extra}</span>`;
-        }
-        if (action === "fallback") {
-          const w = Number(t.wait || 0);
-          return `<span class="subtle-tag fallback">降级等待${w > 0 ? ` ${w.toFixed(0)}s` : ""}</span>`;
-        }
-        if (action === "wait") {
-          const w = Number(t.wait || 0);
-          return w > 0 ? `<span class="subtle-tag wait">再等 ${w.toFixed(0)}s</span>` : "";
-        }
-        // Intentionally omit redundant "可以回了" badge
+      function formatThoughtBody(t) {
+        const thought = normalizeThought(t.thought || "");
+        if (thought) return thought;
+        if (t.action === "fallback") return "思考模型本次未响应，已静默退回随机等待。";
+        const parts = [];
+        const summary = normalizeThought(t.summary || "");
+        if (summary) parts.push(summary);
+        if (Array.isArray(t.points) && t.points.length) parts.push(t.points.map((p) => `· ${p}`).join("\n"));
+        if (Array.isArray(t.questions) && t.questions.length) parts.push(`? ${t.questions.join("；")}`);
+        return parts.join("\n") || "（无内心独白）";
+      }
+
+      function stepSubLabel(t) {
+        if (t.action === "ignore") return t.reaction ? `IGNORED · ${t.reaction}` : "IGNORED";
+        if (t.action === "fallback") return `FALLBACK · ${Number(t.wait || 0).toFixed(0)}S`;
+        if (t.action === "wait" && Number(t.wait || 0) > 0) return `WAIT +${Number(t.wait).toFixed(0)}S`;
         return "";
       }
 
-      function renderThoughtStep(t, idx) {
-        const action = t.action || "wait";
-        const cls = `step step-${escapeHtml(action)}`;
-        let bodyHtml = "";
-        let copyText = "";
-        const thought = normalizeThought(t.thought || "");
-        if (thought) {
-          copyText = thought;
-          bodyHtml = `<div class="thought-prose">${escapeHtml(thought)}</div>`;
-        } else if (action === "fallback") {
-          bodyHtml = `<div class="thought-prose" style="color:var(--text-3);">思考模型本次未响应，已静默退回随机等待。</div>`;
-        } else {
-          const summary = normalizeThought(t.summary || "");
-          const points = Array.isArray(t.points) ? t.points : [];
-          const questions = Array.isArray(t.questions) ? t.questions : [];
-          copyText = [summary, ...points].filter(Boolean).join("\n");
-          bodyHtml = summary ? `<div class="thought-prose">${escapeHtml(summary)}</div>` : "";
-          if (points.length) {
-            bodyHtml += `<ul class="structured-points">${points.map((p) => `<li>${escapeHtml(p)}</li>`).join("")}</ul>`;
-          }
-          if (questions.length) {
-            bodyHtml += `<div class="thought-prose" style="margin-top:6px;color:var(--text-2);font-size:13px;">${escapeHtml(questions.join("；"))}</div>`;
+      /* ---------- 60fps Damped Optical X-Ray Lens Controller ---------- */
+      let activeRafs = [];
+      function cleanupLensLoops() {
+        for (const cancel of activeRafs) cancel();
+        activeRafs = [];
+      }
+
+      function attachXRayLens(cardEl, recordId) {
+        const stage = cardEl.querySelector(".xray-stage");
+        const inner = cardEl.querySelector(".xray-inner");
+        const lens = cardEl.querySelector(".xray-lens");
+        const readout = cardEl.querySelector(".lens-readout");
+        const lockBtn = cardEl.querySelector(".te-lock-indicator");
+        if (!stage || !inner || !lens) return;
+
+        const RADIUS = 122;
+        let targetX = -400, targetY = -400;
+        let curX = -400, curY = -400;
+        let hovering = false;
+        let rafId = 0;
+
+        function setLocked(next) {
+          if (next) {
+            state.lockedIds.add(recordId);
+            cardEl.classList.remove("is-unlocking");
+            cardEl.classList.add("is-locked");
+            lens.classList.remove("is-active");
+            if (lockBtn) lockBtn.textContent = "● LOCKED";
+          } else {
+            state.lockedIds.delete(recordId);
+            cardEl.classList.add("is-unlocking");
+            cardEl.classList.remove("is-locked");
+            if (lockBtn) lockBtn.textContent = "○ X-RAY";
+            setTimeout(() => cardEl.classList.remove("is-unlocking"), 360);
           }
         }
-        const num = String(idx + 1).padStart(2, "0");
-        const hint = renderStepHint(t);
-        const copyBtn = copyText
-          ? `<button class="copy-btn" type="button" data-copy="${escapeHtml(copyText)}" title="复制这条内心独白">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-              复制
-            </button>`
-          : "";
-        return `
-          <div class="${cls}">
-            <div class="step-top">
-              <div class="step-left">
-                <span class="step-num">PASS ${num}</span>
-                ${hint}
-              </div>
-              ${copyBtn}
-            </div>
-            ${bodyHtml}
-          </div>
-        `;
+
+        function tick() {
+          if (!hovering || cardEl.classList.contains("is-locked")) {
+            rafId = 0;
+            return;
+          }
+          curX += (targetX - curX) * 0.2;
+          curY += (targetY - curY) * 0.2;
+          inner.style.clipPath = `circle(${RADIUS}px at ${curX.toFixed(1)}px ${curY.toFixed(1)}px)`;
+          lens.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0)`;
+          if (readout) {
+            const rx = String(Math.max(0, Math.round(curX))).padStart(3, "0");
+            const ry = String(Math.max(0, Math.round(curY))).padStart(3, "0");
+            readout.textContent = `X:${rx} Y:${ry} · 1.0X`;
+          }
+          if (Math.abs(targetX - curX) > 0.2 || Math.abs(targetY - curY) > 0.2 || hovering) {
+            rafId = requestAnimationFrame(tick);
+          } else {
+            rafId = 0;
+          }
+        }
+
+        stage.addEventListener("pointerenter", (e) => {
+          if (e.pointerType === "touch" || cardEl.classList.contains("is-locked")) return;
+          const rect = stage.getBoundingClientRect();
+          targetX = curX = e.clientX - rect.left;
+          targetY = curY = e.clientY - rect.top;
+          hovering = true;
+          cardEl.classList.remove("is-unlocking");
+          lens.classList.add("is-active");
+          inner.style.clipPath = `circle(${RADIUS}px at ${curX.toFixed(1)}px ${curY.toFixed(1)}px)`;
+          lens.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0)`;
+          if (!rafId) rafId = requestAnimationFrame(tick);
+        });
+
+        stage.addEventListener("pointermove", (e) => {
+          if (e.pointerType === "touch" || cardEl.classList.contains("is-locked")) return;
+          const rect = stage.getBoundingClientRect();
+          targetX = e.clientX - rect.left;
+          targetY = e.clientY - rect.top;
+          if (!hovering) {
+            hovering = true;
+            lens.classList.add("is-active");
+          }
+          if (!rafId) rafId = requestAnimationFrame(tick);
+        });
+
+        stage.addEventListener("pointerleave", () => {
+          hovering = false;
+          lens.classList.remove("is-active");
+          if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+          if (!cardEl.classList.contains("is-locked")) {
+            cardEl.classList.add("is-unlocking");
+            inner.style.clipPath = `circle(0px at ${curX.toFixed(1)}px ${curY.toFixed(1)}px)`;
+            setTimeout(() => cardEl.classList.remove("is-unlocking"), 340);
+          }
+        });
+
+        stage.addEventListener("click", (e) => {
+          if (e.target.closest("button")) return;
+          const rect = stage.getBoundingClientRect();
+          const cx = e.clientX - rect.left;
+          const cy = e.clientY - rect.top;
+          inner.style.setProperty("--lx", `${cx.toFixed(1)}px`);
+          inner.style.setProperty("--ly", `${cy.toFixed(1)}px`);
+          const willLock = !cardEl.classList.contains("is-locked");
+          if (willLock) {
+            inner.style.clipPath = "";
+          } else {
+            inner.style.clipPath = `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
+          }
+          setLocked(willLock);
+        });
+
+        if (lockBtn) {
+          lockBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const willLock = !cardEl.classList.contains("is-locked");
+            inner.style.setProperty("--lx", "50%");
+            inner.style.setProperty("--ly", "50%");
+            inner.style.clipPath = willLock ? "" : "circle(0px at 50% 50%)";
+            setLocked(willLock);
+          });
+        }
+
+        activeRafs.push(() => { if (rafId) cancelAnimationFrame(rafId); });
       }
 
       function renderRecords(animateMode) {
-        $("recordCountLabel").textContent = `${state.total} 条记录`;
+        cleanupLensLoops();
+        $("recordCountLabel").textContent = state.style === "te"
+          ? `${state.total} RECORDS`
+          : `${state.total} 条记录`;
         const box = $("recordsContainer");
         if (!state.records.length) {
           box.innerHTML = `
             <div class="empty-state">
-              <div class="empty-orb">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                </svg>
-              </div>
-              <h3>还没有心事记录</h3>
-              <p>和机器人随便聊两句，它回消息前在心里闪过的念头会安静地出现在这里。</p>
+              <h3>${state.style === "te" ? "NO SIGNALS RECORDED" : "还没有心事记录"}</h3>
+              <p>和机器人聊两句后，它回消息前在心里闪过的念头会自动出现在这里。</p>
             </div>
           `;
           return;
         }
 
         let html = "";
-        state.records.forEach((r, idx) => {
-          const msgs = Array.isArray(r.messages) ? r.messages : [];
-          const ambient = Array.isArray(r.ambient) ? r.ambient : [];
-          const thoughts = Array.isArray(r.thoughts) ? r.thoughts : [];
-          const isNew = animateMode === "poll" && r.id && !state.knownIds.has(r.id);
-          const animClass = animateMode === "stagger"
-            ? "is-entering"
-            : isNew
-            ? "is-fresh"
-            : "";
-          const delayStyle = animateMode === "stagger"
-            ? `style="--enter-delay:${Math.min(idx, 6) * 45}ms"`
-            : "";
+        if (state.style === "te") {
+          state.records.forEach((r, idx) => {
+            const msgs = Array.isArray(r.messages) ? r.messages : [];
+            const ambient = Array.isArray(r.ambient) ? r.ambient : [];
+            const thoughts = Array.isArray(r.thoughts) ? r.thoughts : [];
+            const rid = String(r.id || idx);
+            const isLocked = state.lockAll || state.lockedIds.has(rid);
+            const isNew = animateMode === "poll" && r.id && !state.knownIds.has(r.id);
+            const animClass = animateMode === "stagger" ? "is-entering" : isNew ? "is-fresh" : "";
+            const delayStyle = animateMode === "stagger" ? `style="--enter-delay:${Math.min(idx, 6) * 40}ms"` : "";
 
-          const msgsHtml = msgs.length
-            ? msgs.map((m) => `<div class="msg-line">${escapeHtml(m)}</div>`).join("")
-            : '<div class="msg-line" style="color:var(--text-3);">（无文本内容）</div>';
+            const chTag = r.is_group ? "CH.GRP" : "CH.DM";
+            const statusTag = r.final_action === "ignore"
+              ? '<span class="te-tag-ignore">IGNORED</span>'
+              : r.final_action === "fallback"
+              ? '<span class="te-tag-fallback">FALLBACK</span>'
+              : "";
 
-          const ambientHtml = ambient.length
-            ? `<details class="ambient-box"><summary>期间同群插话 · ${ambient.length} 条</summary><ul class="ambient-list">${ambient.map((a) => `<li>${escapeHtml(a)}</li>`).join("")}</ul></details>`
-            : "";
+            const msgsHtml = msgs.length
+              ? msgs.map((m) => `<div class="te-msg-line">${escapeHtml(m)}</div>`).join("")
+              : '<div class="te-msg-line" style="opacity:0.5;">（无文本内容）</div>';
 
-          const thoughtsHtml = thoughts.length
-            ? thoughts.map((t, i) => renderThoughtStep(t, i)).join("")
-            : '<div style="color:var(--text-3);font-size:13px;">本轮未产生思考步骤</div>';
+            const thoughtsHtml = thoughts.length
+              ? thoughts.map((t, i) => {
+                  const text = formatThoughtBody(t);
+                  const sub = stepSubLabel(t);
+                  const num = String(i + 1).padStart(2, "0");
+                  return `
+                    <div class="te-thought-item">
+                      <div class="te-thought-head">
+                        <span>PASS.${num}${sub ? ` // ${escapeHtml(sub)}` : ""}</span>
+                        <button class="te-copy-btn" type="button" data-copy="${escapeHtml(text)}">COPY</button>
+                      </div>
+                      <div class="te-thought-text">${escapeHtml(text)}</div>
+                    </div>
+                  `;
+                }).join("")
+              : '<div class="te-thought-text">（本轮未产生思考步骤）</div>';
 
-          // Only show a subtle tag for non-normal endings (ignore / fallback); never show "最终：放行回复"
-          const headerTag = r.final_action === "ignore"
-            ? '<span class="subtle-tag ignore">已读不回</span>'
-            : r.final_action === "fallback"
-            ? '<span class="subtle-tag fallback">降级等待</span>'
-            : "";
+            const ambientHtml = ambient.length
+              ? `<div class="te-ambient">AMBIENT // ${escapeHtml(ambient.join("  |  "))}</div>`
+              : "";
 
-          html += `
-            <article class="card ${animClass}" ${delayStyle}>
-              <div class="card-header">
-                <div class="card-who">
-                  <span class="kind-dot ${r.is_group ? "group" : "private"}"></span>
-                  <span class="card-title">${escapeHtml(r.session_label || r.session_key)}</span>
+            html += `
+              <article class="te-card ${isLocked ? "is-locked" : ""} ${animClass}" data-rid="${escapeHtml(rid)}" ${delayStyle}>
+                <div class="te-card-bar">
+                  <div class="te-bar-left">
+                    <span class="te-ch-tag">${chTag}</span>
+                    <span class="te-session-name">${escapeHtml(r.session_label || r.session_key)}</span>
+                  </div>
+                  <div class="te-bar-right">
+                    ${statusTag}
+                    <span>${escapeHtml(r.time || "")}</span>
+                    <span>${Number(r.merged_count || msgs.length || 1)} MSG · ${thoughts.length} PASS</span>
+                    <button class="te-lock-indicator" type="button">${isLocked ? "● LOCKED" : "○ X-RAY"}</button>
+                  </div>
                 </div>
-                <div class="card-meta">
-                  ${headerTag}
-                  <span>${escapeHtml(r.time || "")}</span>
-                  <span>·</span>
-                  <span>${Number(r.merged_count || msgs.length || 1)} 条消息</span>
-                  <span>·</span>
-                  <span>${thoughts.length} 轮思考</span>
+                <div class="xray-stage">
+                  <div class="xray-surface">
+                    <div class="te-kicker">
+                      <span>INPUT // 触发思考的原话</span>
+                      <span>REC #${escapeHtml(rid)}</span>
+                    </div>
+                    <div class="te-msgs">${msgsHtml}</div>
+                    <div class="te-surface-foot">
+                      <span>${ambient.length ? `期间同群插话 ${ambient.length} 条` : "SURFACE SIGNAL"}</span>
+                      <span class="te-hint-volt">HOVER X-RAY · CLICK LOCK ↗</span>
+                    </div>
+                  </div>
+                  <div class="xray-inner">
+                    <div class="te-kicker">
+                      <span>X-RAY // 真实内心 OS</span>
+                      <span>ACID VOLT LENS</span>
+                    </div>
+                    <div class="te-thought-list">${thoughtsHtml}</div>
+                    ${ambientHtml}
+                  </div>
+                  <div class="xray-lens" aria-hidden="true">
+                    <span class="lens-readout">X:000 Y:000 · 1.0X</span>
+                  </div>
                 </div>
-              </div>
-              <div class="card-body">
-                <div class="quote-block">
-                  <div class="block-kicker">触发思考的原话</div>
-                  <div class="msg-list">${msgsHtml}</div>
-                  ${ambientHtml}
+              </article>
+            `;
+          });
+        } else {
+          // Journal fallback mode
+          state.records.forEach((r, idx) => {
+            const msgs = Array.isArray(r.messages) ? r.messages : [];
+            const ambient = Array.isArray(r.ambient) ? r.ambient : [];
+            const thoughts = Array.isArray(r.thoughts) ? r.thoughts : [];
+            const animClass = animateMode === "stagger" ? "is-entering" : "";
+            const delayStyle = animateMode === "stagger" ? `style="--enter-delay:${Math.min(idx, 6) * 40}ms"` : "";
+            const headerTag = r.final_action === "ignore"
+              ? '<span class="j-tag ignore">已读不回</span>'
+              : r.final_action === "fallback"
+              ? '<span class="j-tag fallback">降级等待</span>'
+              : "";
+            const msgsHtml = msgs.map((m) => `<div class="j-msg">${escapeHtml(m)}</div>`).join("");
+            const ambientHtml = ambient.length
+              ? `<div style="font-size:12px;color:var(--text-3);margin-top:4px;">期间同群插话：${escapeHtml(ambient.join(" / "))}</div>`
+              : "";
+            const thoughtsHtml = thoughts.map((t, i) => {
+              const text = formatThoughtBody(t);
+              const sub = t.action === "wait" && Number(t.wait || 0) > 0
+                ? `<span class="j-tag wait">再等 ${Number(t.wait).toFixed(0)}s</span>`
+                : t.action === "ignore"
+                ? `<span class="j-tag ignore">已读不回${t.reaction ? ` · ${escapeHtml(t.reaction)}` : ""}</span>`
+                : "";
+              return `
+                <div class="j-step">
+                  <div class="j-step-top">
+                    <span>PASS ${String(i + 1).padStart(2, "0")} ${sub}</span>
+                    <button class="btn" style="height:22px;padding:0 8px;font-size:11px;" type="button" data-copy="${escapeHtml(text)}">复制</button>
+                  </div>
+                  <div class="j-prose">${escapeHtml(text)}</div>
                 </div>
-                <div class="thoughts-wrap">
-                  <div class="block-kicker">内心思考过程</div>
-                  <div class="timeline">${thoughtsHtml}</div>
+              `;
+            }).join("");
+
+            html += `
+              <article class="j-card ${animClass}" ${delayStyle}>
+                <div class="j-head">
+                  <div class="j-who">
+                    <span class="j-dot ${r.is_group ? "group" : ""}"></span>
+                    <span>${escapeHtml(r.session_label || r.session_key)}</span>
+                  </div>
+                  <div class="j-meta">
+                    ${headerTag}
+                    <span>${escapeHtml(r.time || "")}</span>
+                    <span>· ${Number(r.merged_count || msgs.length || 1)} 条消息 · ${thoughts.length} 轮思考</span>
+                  </div>
                 </div>
-              </div>
-            </article>
-          `;
-        });
+                <div class="j-body">
+                  <div class="j-quote">
+                    <div class="j-kicker">触发思考的原话</div>
+                    ${msgsHtml}
+                    ${ambientHtml}
+                  </div>
+                  <div>
+                    <div class="j-kicker">内心思考过程</div>
+                    <div class="j-timeline">${thoughtsHtml}</div>
+                  </div>
+                </div>
+              </article>
+            `;
+          });
+        }
 
         if (state.records.length < state.total) {
           html += `
             <div class="load-more-wrap">
-              <button class="btn" id="btnLoadMore" type="button">加载更早的记录（${state.records.length} / ${state.total}）</button>
+              <button class="btn" id="btnLoadMore" type="button">加载更多（${state.records.length} / ${state.total}）</button>
             </div>
           `;
         }
@@ -1383,12 +1735,19 @@
 
         state.records.forEach((r) => { if (r.id) state.knownIds.add(r.id); });
 
-        box.querySelectorAll(".copy-btn").forEach((btn) => {
-          btn.addEventListener("click", async () => {
+        if (state.style === "te") {
+          box.querySelectorAll(".te-card").forEach((cardEl) => {
+            attachXRayLens(cardEl, cardEl.getAttribute("data-rid") || "");
+          });
+        }
+
+        box.querySelectorAll("[data-copy]").forEach((btn) => {
+          btn.addEventListener("click", async (e) => {
+            e.stopPropagation();
             const text = btn.getAttribute("data-copy") || "";
             try {
               await navigator.clipboard.writeText(text);
-              showToast("已复制到剪贴板");
+              showToast("COPIED // 已复制内心独白");
             } catch (_) {
               showToast("复制失败，请手动选中");
             }
@@ -1399,7 +1758,7 @@
         if (moreBtn) {
           moreBtn.addEventListener("click", () => {
             state.offset = state.records.length;
-            loadRecords(true, false);
+            loadRecords(true, false, false);
           });
         }
       }
@@ -1422,10 +1781,8 @@
         });
         const items = Array.isArray(data?.records) ? data.records : [];
         const total = Number(data?.total || 0);
-        const sig = `${state.sessionKey}|${state.action}|${state.query}|${total}|${items.map((x) => x.id).join(",")}`;
-        if (!append && isPoll && sig === state.lastSignature) {
-          return; // No changes: skip DOM re-render to avoid flicker
-        }
+        const sig = `${state.style}|${state.sessionKey}|${state.action}|${state.query}|${total}|${items.map((x) => x.id).join(",")}`;
+        if (!append && isPoll && sig === state.lastSignature) return;
         state.total = total;
         if (append) {
           state.records = state.records.concat(items);
@@ -1453,7 +1810,7 @@
             loadRecords(false, !isPoll && !state.lastSignature, isPoll),
           ]);
         } catch (err) {
-          showError(`拉取思维链数据失败：${err?.message || err}`);
+          showError(`拉取数据失败：${err?.message || err}`);
         } finally {
           state.loading = false;
           if (!isPoll) {
@@ -1464,31 +1821,32 @@
       }
 
       function setupAutoRefresh() {
-        if (state.timer) {
-          clearInterval(state.timer);
-          state.timer = null;
-        }
+        if (state.timer) { clearInterval(state.timer); state.timer = null; }
         if (state.autoRefresh) {
           state.timer = setInterval(() => {
-            if (!document.hidden && state.offset === 0) {
-              refreshAll(true);
-            }
+            if (!document.hidden && state.offset === 0) refreshAll(true);
           }, 5000);
         }
       }
 
-      function openClearModal() {
-        const targetText = state.sessionKey ? "当前会话的" : "全部";
-        $("clearModalTitle").textContent = `清空${targetText}思维链记录？`;
-        $("clearModalDesc").textContent = `此操作将永久删除${targetText}持久化内心思考记录，无法撤销。`;
-        $("clearModal").classList.add("open");
-      }
-
-      function closeClearModal() {
-        $("clearModal").classList.remove("open");
-      }
-
       function bindUI() {
+        $("btnToggleStyle").addEventListener("click", () => {
+          state.style = state.style === "te" ? "journal" : "te";
+          applyUiStyle();
+          state.lastSignature = "";
+          renderRecords("stagger");
+          showToast(state.style === "te" ? "MODE // SWISS × TE X-RAY" : "MODE // 心事手账");
+        });
+
+        $("btnLockAll").addEventListener("click", () => {
+          state.lockAll = !state.lockAll;
+          if (!state.lockAll) state.lockedIds.clear();
+          const btn = $("btnLockAll");
+          btn.classList.toggle("is-on", state.lockAll);
+          btn.textContent = state.lockAll ? "收回透视" : "全开透视";
+          renderRecords("none");
+        });
+
         $("btnRefresh").addEventListener("click", () => {
           state.lastSignature = "";
           refreshAll(false);
@@ -1498,27 +1856,34 @@
           state.autoRefresh = !state.autoRefresh;
           const btn = $("btnAutoRefresh");
           btn.classList.toggle("is-on", state.autoRefresh);
-          $("autoRefreshLabel").textContent = state.autoRefresh ? "实时监听" : "已暂停";
+          $("autoRefreshLabel").textContent = state.autoRefresh ? "LIVE" : "PAUSED";
           setupAutoRefresh();
-          showToast(state.autoRefresh ? "已开启实时监听" : "已暂停自动刷新");
+          showToast(state.autoRefresh ? "LIVE // 实时监听已开启" : "PAUSED // 已暂停刷新");
         });
 
-        $("btnClear").addEventListener("click", openClearModal);
-        $("btnCancelClear").addEventListener("click", closeClearModal);
+        $("btnClear").addEventListener("click", () => {
+          const targetText = state.sessionKey ? "当前会话的" : "全部";
+          $("clearModalTitle").textContent = `清空${targetText}内心剧场记录？`;
+          $("clearModalDesc").textContent = `此操作将永久删除${targetText}持久化内心思考记录，无法撤销。`;
+          $("clearModal").classList.add("open");
+        });
+
+        $("btnCancelClear").addEventListener("click", () => $("clearModal").classList.remove("open"));
         $("clearModal").addEventListener("click", (e) => {
-          if (e.target === $("clearModal")) closeClearModal();
+          if (e.target === $("clearModal")) $("clearModal").classList.remove("open");
         });
 
         $("btnConfirmClear").addEventListener("click", async () => {
-          closeClearModal();
+          $("clearModal").classList.remove("open");
           try {
             showError("");
             await bridge.apiPost("clear", { session_key: state.sessionKey });
             state.offset = 0;
             state.lastSignature = "";
             state.knownIds.clear();
+            state.lockedIds.clear();
             await refreshAll(false);
-            showToast("记录已清空");
+            showToast("CLEARED // 记录已清空");
           } catch (err) {
             showError(`清空失败：${err?.message || err}`);
           }
@@ -1532,7 +1897,7 @@
             state.offset = 0;
             state.lastSignature = "";
             loadRecords(false, true, false).catch((err) => showError(`搜索失败：${err?.message || err}`));
-          }, 240);
+          }, 220);
         });
 
         $("actionTabs").querySelectorAll(".tab").forEach((btn) => {
@@ -1551,7 +1916,7 @@
         bindUI();
         bridge = window.AstrBotPluginView || window.AstrBotPluginPage;
         if (!bridge || typeof bridge.apiGet !== "function") {
-          showError("未检测到 AstrBot Plugin View Bridge，请在 AstrBot WebUI「扩展功能 → 思维链剧场」中打开本页面。");
+          showError("未检测到 AstrBot Plugin View Bridge，请在 AstrBot WebUI「扩展功能 → 内心剧场」中打开本页面。");
           return;
         }
         try {

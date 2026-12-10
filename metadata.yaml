@@ -8,7 +8,7 @@ repo: https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge
 views:
   - name: thoughts
     target: plugin_page
-    title: 思维链剧场
+    title: 内心剧场
     description: 查看机器人针对每段消息的内心思考过程
 tags:
   - 消息防抖

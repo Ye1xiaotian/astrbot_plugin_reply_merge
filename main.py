@@ -136,6 +136,9 @@ AMBIENT_CHARS = 120
 # Short-term private mood carryover across adjacent windows (in-memory only).
 MOOD_MEMORY_TURNS = 2
 MOOD_MEMORY_TTL = 600.0
+# Prevent consecutive read-without-reply within 10 minutes so persona-driven
+# silence never feels like the bot froze or went offline.
+IGNORE_COOLDOWN_SECONDS = 600.0
 # Only surface time awareness when chatting very late/early (23:00-06:59 after a
 # quiet pause) or after a noticeable silence gap, so normal daytime chat never
 # turns the bot into a repetitive clock.
@@ -1692,11 +1695,18 @@ class ReplyMergePlugin(Star):
     def _ignore_allowed(self, event: AstrMessageEvent, window: MergeWindow) -> bool:
         """Tell whether the thinking layer may choose read-without-reply.
 
-        Forbidden whenever the window carries rescued/stale earlier messages so
-        superseded user input is never silently dropped.
+        Forbidden whenever the window carries rescued/stale earlier messages or
+        the same sender was just ignored recently (preventing consecutive
+        ignores that feel like the bot froze).
         """
         if window.earlier:
             return False
+        key = merge_key(event)
+        last = self.last_chain.get(key)
+        if last and last.get("final_action") == "ignore":
+            last_at = self.last_turn_at.get(key)
+            if last_at is None or (time.monotonic() - last_at) <= IGNORE_COOLDOWN_SECONDS:
+                return False
         mode = str(self.config.get("allow_ignore", "off") or "off").strip().lower()
         if mode == "both":
             return True
@@ -2042,10 +2052,11 @@ class ReplyMergePlugin(Star):
             base_prompt = THINK_SYSTEM_PROMPT_HUMAN
             if ignore_allowed:
                 base_prompt += (
-                    "\n补充（极度克制使用）：只有当对方纯水话、或只是随口敷衍/收尾"
-                    "（如“嗯”“好”“哈哈”或纯结束语表情包）且完全不需要接话时，"
-                    "才给 <<ignore>> 表示已读不回；"
-                    "只要对方在提问、分享、倾诉或期待回应，一律不能给 ignore。"
+                    "\n补充（顺着你的人格与当下心境自然决定）：如果对方只是水话、敷衍收尾"
+                    "（如“嗯”“好”“哈哈”或纯结束语表情包）、话题自然结束，"
+                    "或者按你骨子里的脾气与此刻情绪确实懒得接话、想晾着对方一会儿/有点不想搭理，"
+                    "可以给 <<ignore>> 表示已读不回；"
+                    "但如果对方正在认真提问或求助，别装死，哪怕按你的性格冷淡地回一句也要给 <<reply>>。"
                 )
             if style_context:
                 system_prompt = (
@@ -2061,8 +2072,8 @@ class ReplyMergePlugin(Star):
             base_prompt = THINK_SYSTEM_PROMPT_STRUCTURED
             if ignore_allowed:
                 base_prompt += (
-                    ' 补充：仅当对方是纯结束语/敷衍水话且无需回复时，action 可取 "ignore"'
-                    "（否则不要使用）。"
+                    ' 补充：若对方是水话/收尾，或按当前人设与心境确实不想接话时，action 可取 "ignore"'
+                    "；但对方认真提问求助时请回复。"
                 )
             if style_context:
                 system_prompt = (

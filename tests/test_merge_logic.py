@@ -1497,6 +1497,13 @@ async def test_ignore_verdict_and_guards(m) -> None:
     assert key_grp in plugin_grp.last_chain
     assert plugin_grp.last_chain[key_grp]["thoughts"][-1]["action"] == "ignore"
 
+    # 2b. Consecutive ignore for the same sender within cooldown is forbidden.
+    ev_grp_next = FakeEvent(
+        umo="aiocqhttp:GroupMessage:7", sender="u1", private=False, text="怎么不理我", order=3
+    )
+    await plugin_grp.hold_window(ev_grp_next)
+    assert not ev_grp_next.is_stopped(), "must never ignore the same sender twice in a row"
+
     # 3. Private chat with allow_ignore="group" does NOT ignore.
     ev_priv = FakeEvent(
         umo="aiocqhttp:FriendMessage:7", sender="u1", private=True, text="嗯", order=3

@@ -564,6 +564,23 @@
       color: var(--text-3);
     }
 
+    .rail-foot {
+      flex-shrink: 0;
+      padding: 10px 12px;
+      border-top: 1px solid var(--line-faint);
+      text-align: center;
+      font-size: 10.5px;
+      letter-spacing: 0.04em;
+      color: var(--text-3);
+      opacity: 0.78;
+    }
+    .rail-foot a {
+      color: inherit;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .rail-foot a:hover { color: var(--accent); }
+
     /* Right Main Darkroom Stage Column */
     .stage-column {
       flex: 1;
@@ -1323,6 +1340,9 @@
           <input class="rail-search" id="rollSearchInput" type="search" placeholder="筛选胶卷名..." />
         </div>
         <div class="rail-list" id="rollList"></div>
+        <div class="rail-foot">
+          <a href="https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/issues" target="_blank" rel="noopener noreferrer">功能测试中，欢迎issue</a>
+        </div>
       </aside>
 
       <div class="stage-column">

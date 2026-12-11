@@ -17,7 +17,7 @@
 
 ---
 
-## ✨ 效果一览
+##🐋 效果一览
 
 <div align="center">
   <img src="https://raw.githubusercontent.com/Ye1xiaotian/astrbot_plugin_reply_merge/main/assets/demo.svg" alt="思维链式消息防抖效果演示" width="820" />
@@ -25,7 +25,7 @@
 
 ### 为什么不一样？
 
-| 维度 | 普通机器人 | 固定延迟防抖 | 🧠 思维链式消息防抖 |
+| 维度 | 普通机器人 | 固定延迟防抖 | 🐋 思维链式消息防抖 |
 | --- | --- | --- | --- |
 | **碎句连发** | 收到一句抢答一句，答非所问 | 死等固定秒数，完整提问也傻等 | **动态判断**是否说完：说完按底线收尾，没说完继续等 |
 | **内心想法** | 无 | 黑盒等待，不知道在干嘛 | **人格化内心 OS**（表里反差、带情绪潜台词，WebUI「内心剧场」与自定义指令可查） |
@@ -44,7 +44,7 @@
 
 ---
 
-## 📦 安装
+## 🐋 安装
 
 1. 打开 AstrBot 管理面板 → **插件市场** → **从 URL 安装**，填入：
    ```text
@@ -128,5 +128,6 @@ flowchart LR
 ## 🤝 贡献与协议
 
 欢迎提 Issue 和 PR，希望能够收到任何方面的意见和建议！
+网页前端功能测试中，会根据反馈来进行调整
 
 [MIT License](https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/blob/main/LICENSE)

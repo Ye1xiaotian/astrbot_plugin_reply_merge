@@ -1454,18 +1454,16 @@ async def test_group_ambient_interjections(m) -> None:
 
 
 async def test_ignore_verdict_and_guards(m) -> None:
-    """Verify optional ignore verdict, min_wait guard, earlier guard, and QQ react."""
-    v = m.parse_verdict("就回了个嗯，不打扰他了\n<<ignore 赞>>", True, 7.0)
+    """Verify optional ignore verdict, min_wait guard, and earlier guard."""
+    v = m.parse_verdict("就回了个嗯，不打扰他了\n<<ignore>>", True, 7.0)
     assert v is not None and v[4] == "ignore", v
-    assert m.parse_ignore_reaction("就回了个嗯\n<<ignore 赞>>") == "赞"
-    assert m.parse_ignore_reaction("算了\n<<ignore>>") == ""
 
     # 1. allow_ignore="off" downgrades ignore to reply.
     provider_ignore = FakeProvider(
         callback=lambda _i, _k: asyncio.sleep(
             0,
             result=types.SimpleNamespace(
-                completion_text="纯水话 <<ignore 赞>>"
+                completion_text="纯水话 <<ignore>>"
             ),
         )
     )
@@ -1478,19 +1476,12 @@ async def test_ignore_verdict_and_guards(m) -> None:
     assert not ev_off.is_stopped()
     assert isinstance(ev_off.get_extra("_reply_merge_window"), m.MergeWindow)
 
-    # 2. allow_ignore="group" + ignore_react=True in QQ group: stops event,
-    # archives last_chain, does NOT park in orphaned, and calls set_msg_emoji_like.
-    api_calls = []
-
-    class FakeBot:
-        async def call_action(self, action, **kwargs):
-            api_calls.append((action, kwargs))
-
+    # 2. allow_ignore="group" in group chat: stops event,
+    # archives last_chain, and does NOT park in orphaned.
     plugin_grp = m.ReplyMergePlugin(
         FakeContext(provider=provider_ignore),
         {
             "allow_ignore": "group",
-            "ignore_react": True,
             "min_wait": 0.01,
             "max_wait": 0.02,
             "think_context": False,
@@ -1499,19 +1490,19 @@ async def test_ignore_verdict_and_guards(m) -> None:
     ev_grp = FakeEvent(
         umo="aiocqhttp:GroupMessage:7", sender="u1", private=False, text="嗯", order=2
     )
-    ev_grp.get_platform_name = lambda: "aiocqhttp"
-    ev_grp.message_obj.message_id = "12345"
-    ev_grp.bot = FakeBot()
     await plugin_grp.hold_window(ev_grp)
     key_grp = m.merge_key(ev_grp)
     assert ev_grp.is_stopped(), "ignored window must stop event"
     assert key_grp not in plugin_grp.orphaned, "ignored window must not be orphaned"
     assert key_grp in plugin_grp.last_chain
     assert plugin_grp.last_chain[key_grp]["thoughts"][-1]["action"] == "ignore"
-    assert plugin_grp.last_chain[key_grp]["thoughts"][-1]["reaction"] == "赞"
-    assert api_calls == [
-        ("set_msg_emoji_like", {"message_id": 12345, "emoji_id": "76"})
-    ], api_calls
+
+    # 2b. Consecutive ignore for the same sender within cooldown is forbidden.
+    ev_grp_next = FakeEvent(
+        umo="aiocqhttp:GroupMessage:7", sender="u1", private=False, text="怎么不理我", order=3
+    )
+    await plugin_grp.hold_window(ev_grp_next)
+    assert not ev_grp_next.is_stopped(), "must never ignore the same sender twice in a row"
 
     # 3. Private chat with allow_ignore="group" does NOT ignore.
     ev_priv = FakeEvent(
@@ -1636,6 +1627,239 @@ async def test_mood_carryover_and_time_context(m) -> None:
     print("mood carryover and time context OK")
 
 
+async def test_custom_thought_trigger_and_permissions(m) -> None:
+    """Custom trigger words intercept cleanly without entering debounce windows."""
+    assert m.parse_thought_triggers(None) == ["思维链", "thoughts", "思考链"]
+    assert m.parse_thought_triggers("") == []
+    assert m.parse_thought_triggers("看内心, #os，/mind") == ["看内心", "#os", "/mind"]
+    assert m.match_thought_command("/看内心", ["看内心"])
+    assert m.match_thought_command("!看内心", ["看内心"], wake_prefixes=["!"])
+    assert m.match_thought_command("#os", ["#os"])
+    assert not m.match_thought_command("我想看内心戏", ["看内心"])
+    assert not m.match_thought_command("看内心", ["看内心"], is_wake=False)
+    assert m.match_thought_command("看内心", ["看内心"], is_wake=True)
+
+    # Thought wrapper normalization: strips balanced outer brackets/parentheses per line
+    cleaned = m.parse_verdict(
+        "(刚说完不让叫宝宝，转头就给我立规矩了)\n（这话里那点小占有欲藏得也太不打自招了）\n<<reply>>",
+        human=True,
+        random_wait=5.0,
+    )
+    assert cleaned is not None
+    assert cleaned[0] == "刚说完不让叫宝宝，转头就给我立规矩了\n这话里那点小占有欲藏得也太不打自招了"
+    # Preserves inner paired parentheses when they are two separate clauses
+    kept = m.parse_verdict("(A) 和 (B)\n<<reply>>", human=True, random_wait=5.0)
+    assert kept is not None and kept[0] == "(A) 和 (B)"
+
+    ctx = types.SimpleNamespace(get_config=lambda: {"wake_prefix": ["!"]})
+    plugin = m.ReplyMergePlugin(
+        ctx,
+        {
+            "thought_cmd_trigger": "看内心, #os",
+            "thought_cmd_permission": "all",
+        },
+        history_db_path=":memory:",
+    )
+    ev_seed = FakeEvent(umo="aiocqhttp:GroupMessage:100", sender="u1", text="晚安")
+    ev_seed.get_sender_name = lambda: "小明"
+    ev_seed.get_session_id = lambda: "100"
+    win = m.MergeWindow(0, 1, first_message="晚安", leader_order=(0.0, 0, 1))
+    win.thoughts.append(m.Verdict([], "", [], "reply", 0, "这么早就睡了？"))
+    win.waits.append(5.0)
+    plugin._archive_chain(m.merge_key(ev_seed), win, event=ev_seed)
+
+    # Open a live debounce window; custom trigger must NOT be donated into it.
+    live_win = m.MergeWindow(0, 2, first_message="在吗", leader_order=(1.0, 0, 2))
+    plugin.pending[m.merge_key(ev_seed)] = live_win
+
+    ev_cmd = FakeEvent(
+        umo="aiocqhttp:GroupMessage:100", sender="u1", text="/看内心", wake=True
+    )
+    ev_cmd.plain_result = lambda txt: txt
+    ev_cmd.is_admin = lambda: False
+    await plugin.collect_followup(ev_cmd)
+    assert len(live_win.buffer) == 0, "custom trigger must not donate into open window"
+
+    out = [r async for r in plugin.handle_thought_command(ev_cmd)]
+    assert len(out) == 1 and "这么早就睡了？" in out[0]
+    assert ev_cmd.is_stopped()
+
+    # Permission: admin denies non-admin silently and stops event
+    plugin.config["thought_cmd_permission"] = "admin"
+    ev_denied = FakeEvent(
+        umo="aiocqhttp:GroupMessage:100", sender="u1", text="#os", wake=True
+    )
+    ev_denied.plain_result = lambda txt: txt
+    ev_denied.is_admin = lambda: False
+    out_denied = [r async for r in plugin.handle_thought_command(ev_denied)]
+    assert out_denied == [] and ev_denied.is_stopped()
+
+    ev_admin = FakeEvent(
+        umo="aiocqhttp:GroupMessage:100", sender="u1", text="#os", wake=True
+    )
+    ev_admin.plain_result = lambda txt: txt
+    ev_admin.is_admin = lambda: True
+    out_admin = [r async for r in plugin.handle_thought_command(ev_admin)]
+    assert len(out_admin) == 1 and "这么早就睡了？" in out_admin[0]
+
+    # Permission: private denies group
+    plugin.config["thought_cmd_permission"] = "private"
+    ev_grp = FakeEvent(
+        umo="aiocqhttp:GroupMessage:100", sender="u1", private=False, text="/看内心"
+    )
+    ev_grp.plain_result = lambda txt: txt
+    assert [r async for r in plugin.handle_thought_command(ev_grp)] == []
+    assert ev_grp.is_stopped()
+
+    # Empty trigger disables interception completely
+    plugin.config["thought_cmd_trigger"] = ""
+    plugin.config["thought_cmd_permission"] = "all"
+    ev_off = FakeEvent(
+        umo="aiocqhttp:GroupMessage:100", sender="u1", text="/看内心", wake=True
+    )
+    ev_off.plain_result = lambda txt: txt
+    assert [r async for r in plugin.handle_thought_command(ev_off)] == []
+    assert not ev_off.is_stopped()
+
+    await plugin.terminate()
+    print("custom thought trigger and permissions OK")
+
+
+async def test_thought_history_persistence_and_trimming(m) -> None:
+    """SQLite persistence survives restarts, trims to limit, and omits bot replies."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        db_file = Path(tmp) / "thoughts.db"
+        plugin1 = m.ReplyMergePlugin(
+            types.SimpleNamespace(),
+            {"thought_history_limit": 2},
+            history_db_path=db_file,
+        )
+        ev_priv = FakeEvent(umo="aiocqhttp:FriendMessage:88", sender="u88", private=True, text="私聊问候")
+        ev_priv.get_sender_name = lambda: "小美"
+        ev_priv.get_session_id = lambda: "88"
+        w_priv = m.MergeWindow(0, 0, first_message="私聊问候", leader_order=(0.0, 0, 0))
+        w_priv.thoughts.append(m.Verdict([], "", [], "reply", 0, "私聊的珍贵心事"))
+        w_priv.waits.append(5.0)
+        plugin1._archive_chain(m.merge_key(ev_priv), w_priv, event=ev_priv)
+
+        ev = FakeEvent(umo="aiocqhttp:GroupMessage:200", sender="u9", private=False, text="第一句")
+        ev.get_sender_name = lambda: "阿强"
+        ev.get_session_id = lambda: "200"
+        ev_other = FakeEvent(umo="aiocqhttp:GroupMessage:200", sender="u10", private=False, text="第二句")
+        ev_other.get_sender_name = lambda: "小李"
+        ev_other.get_session_id = lambda: "200"
+
+        for idx in range(3):
+            who_ev = ev_other if idx == 1 else ev
+            w = m.MergeWindow(0, idx + 1, first_message=f"消息{idx}", leader_order=(float(idx + 1), 0, idx + 1))
+            w.add_ambient((float(idx + 1) + 0.1, 0, 99), "路人", f"插话{idx}")
+            w.thoughts.append(m.Verdict([], "", [], "reply", 0, f"内心想法{idx}"))
+            w.waits.append(5.0)
+            plugin1._archive_chain(m.merge_key(who_ev), w, event=who_ev)
+        await plugin1.terminate()
+
+        # Simulate restart: new plugin instance reads persisted DB
+        plugin2 = m.ReplyMergePlugin(
+            types.SimpleNamespace(),
+            {"thought_history_limit": 2},
+            history_db_path=db_file,
+        )
+        assert plugin2.last_chain == {}
+        # Group messages from different members share ONE group roll and trim to 2
+        res = plugin2.api_records(session_key=ev.unified_msg_origin)
+        assert res["total"] == 2
+        assert [r["messages"][0] for r in res["records"]] == ["消息2", "消息1"]
+        assert [r["sender_label"] for r in res["records"]] == ["阿强", "小李"]
+        assert res["records"][0]["ambient"] == ["路人：插话2"]
+        assert "reply_text" not in res["records"][0]
+        # Busy group NEVER evicts private chat roll (per-session quota)
+        priv_res = plugin2.api_records(session_key=m.merge_key(ev_priv))
+        assert priv_res["total"] == 1 and priv_res["records"][0]["messages"] == ["私聊问候"]
+
+        # Chat query falls back to persisted DB after restart
+        ev_q = FakeEvent(umo="aiocqhttp:GroupMessage:200", sender="u9", private=False, text="/思维链")
+        ev_q.plain_result = lambda txt: txt
+        shown = [r async for r in plugin2.handle_thought_command(ev_q)]
+        assert len(shown) == 1 and "内心想法2" in shown[0]
+        await plugin2.terminate()
+    print("thought history persistence and trimming OK")
+
+
+async def test_webui_api_and_legacy_fallback(m) -> None:
+    """WebUI routes register cleanly on new AstrBot and degrade safely on old hosts."""
+    registered = []
+
+    class _ModernContext:
+        def register_web_api(self, route, handler, methods, desc):
+            registered.append((route, handler, methods, desc))
+
+    plugin = m.ReplyMergePlugin(
+        _ModernContext(),
+        {"thought_history_limit": 50},
+        history_db_path=":memory:",
+    )
+    routes = {r[0]: r[2] for r in registered}
+    assert routes == {
+        "/astrbot_plugin_reply_merge/sessions": ["GET"],
+        "/astrbot_plugin_reply_merge/records": ["GET"],
+        "/astrbot_plugin_reply_merge/clear": ["POST"],
+    }
+
+    ev1 = FakeEvent(umo="aiocqhttp:FriendMessage:11", sender="u11", private=True, text="在吗")
+    ev1.get_sender_name = lambda: "小红"
+    ev1.get_session_id = lambda: "11"
+    w1 = m.MergeWindow(0, 1, first_message="在吗", leader_order=(0.0, 0, 1))
+    w1.donate((1.0, 0, 2), "吃了吗", [], [])
+    w1.thoughts.append(m.Verdict([], "", [], "wait", 8, "先等等看她还要说什么"))
+    w1.waits.append(8.0)
+    w1.thoughts.append(m.Verdict([], "", [], "reply", 0, "问吃饭呢，回她吧"))
+    w1.waits.append(5.0)
+    plugin._archive_chain(m.merge_key(ev1), w1, event=ev1)
+
+    ev2 = FakeEvent(umo="aiocqhttp:GroupMessage:22", sender="u22", private=False, text="哈哈")
+    ev2.get_sender_name = lambda: "老王"
+    ev2.get_session_id = lambda: "22"
+    w2 = m.MergeWindow(0, 3, first_message="哈哈", leader_order=(2.0, 0, 3))
+    w2.close_reason = "ignore"
+    w2.thoughts.append(m.Verdict([], "", [], "ignore", 0, "纯笑一声就别硬接了"))
+    w2.waits.append(5.0)
+    plugin._archive_chain(m.merge_key(ev2), w2, event=ev2)
+
+    sess = plugin.api_sessions()
+    assert sess["stats"]["total_records"] == 2
+    assert sess["stats"]["total_messages"] == 3
+    assert sess["stats"]["saved_calls"] == 1
+    assert sess["stats"]["ignore_count"] == 1
+    assert len(sess["sessions"]) == 2
+
+    only_ignore = plugin.api_records(action="ignore")
+    assert only_ignore["total"] == 1 and only_ignore["records"][0]["final_action"] == "ignore"
+    assert only_ignore["records"][0]["sender_label"] == "老王"
+
+    searched = plugin.api_records(query="吃饭")
+    assert searched["total"] == 1 and searched["records"][0]["session_key"] == m.merge_key(ev1)
+
+    by_sender = plugin.api_records(query="老王")
+    assert by_sender["total"] == 1 and by_sender["records"][0]["session_key"] == ev2.unified_msg_origin
+
+    cleared_one = plugin.api_clear(session_key=ev2.unified_msg_origin)
+    assert cleared_one["deleted"] == 1
+    assert plugin.api_sessions()["stats"]["total_records"] == 1
+
+    cleared_all = plugin.api_clear()
+    assert cleared_all["deleted"] == 1
+    assert plugin.api_sessions()["stats"]["total_records"] == 0
+    await plugin.terminate()
+
+    # Legacy host without register_web_api must initialize cleanly
+    legacy = m.ReplyMergePlugin(types.SimpleNamespace(), {}, history_db_path=":memory:")
+    assert legacy.api_sessions()["stats"]["total_records"] == 0
+    await legacy.terminate()
+    print("webui api and legacy fallback OK")
+
+
 async def run_async_regressions(m):
     """Run scheduling regressions with short, restored timing constants.
 
@@ -1656,6 +1880,9 @@ async def run_async_regressions(m):
         await test_ignore_verdict_and_guards(m)
         await test_mood_carryover_and_time_context(m)
         await test_image_message_ownership(m)
+        await test_custom_thought_trigger_and_permissions(m)
+        await test_thought_history_persistence_and_trimming(m)
+        await test_webui_api_and_legacy_fallback(m)
         # Host task context belongs to a pipeline and must not escape to later tests.
         for test in (
             test_orphan_stale_move_order,

@@ -114,15 +114,33 @@
     },
     "allow_ignore": {
         "description": "允许已读不回（可选）",
-        "hint": "开启后，思考层遇到纯水话或明显结束话题的敷衍回复（如“嗯”“哈哈”）时可选择静默不硬接；仍遵守 min_wait 底线以防误杀连发，携带未回复旧消息时自动禁用。off=关闭（默认）、group=仅群聊、both=群聊和私聊。",
+        "hint": "开启后，思考层可结合当前角色人格与当下心境自然决定是否已读不回（如遇到敷衍收尾、话题结束或按性格此刻懒得接话；认真提问求助时仍会回复）。内置防连续已读不回保护（10 分钟内不会连着忽略同一人），且遵守 min_wait 底线防误杀。off=关闭（默认）、group=仅群聊、both=群聊和私聊。",
         "type": "string",
         "options": ["off", "group", "both"],
         "default": "off"
     },
-    "ignore_react": {
-        "description": "已读不回时贴 QQ 表情（仅 aiocqhttp）",
-        "hint": "配合 allow_ignore 使用：选择已读不回且在 QQ（aiocqhttp/NapCat）群聊时，顺手给最后一条消息贴一个贴合情绪的系统表情。其他平台或服务端不支持时自动静默跳过。",
-        "type": "bool",
-        "default": false
+    "thought_cmd_trigger": {
+        "description": "查看思维链的自定义触发词",
+        "hint": "在聊天里查看最近一轮内心思考的指令触发词（支持多个，用英文逗号分隔，默认「思维链,thoughts,思考链」）。留空则关闭聊天指令，仅通过 AstrBot 网页端「内心剧场」查看。",
+        "type": "string",
+        "default": "思维链,thoughts,思考链"
+    },
+    "thought_cmd_permission": {
+        "description": "聊天指令查看权限",
+        "hint": "控制谁可以在聊天中使用思维链查看指令：all=所有用户（默认）、admin=仅管理员、private=仅私聊、off=关闭聊天指令。",
+        "type": "string",
+        "options": ["all", "admin", "private", "off"],
+        "default": "all"
+    },
+    "thought_history_limit": {
+        "description": "单卷胶片持久化帧数上限",
+        "hint": "每个私聊用户或每个群聊各自独立保留的思维链最大条数（用于 WebUI「内心剧场」和重启后保留记录），不同会话互不挤压、大群不会冲掉私聊记录；超出时自动清理该会话最旧记录。设为 0 表示仅保留内存记录不落盘。",
+        "type": "int",
+        "default": 100,
+        "slider": {
+            "min": 0,
+            "max": 500,
+            "step": 20
+        }
     }
 }

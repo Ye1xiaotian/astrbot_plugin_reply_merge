@@ -63,10 +63,13 @@ import inspect
 import json
 import random
 import re
+import sqlite3
+import threading
 import time
 import uuid
 from contextvars import ContextVar
 from dataclasses import dataclass
+from pathlib import Path
 
 from astrbot.api import AstrBotConfig, logger
 from astrbot.api.event import AstrMessageEvent, filter
@@ -74,6 +77,11 @@ from astrbot.api.message_components import At, File, Forward, Image, Record, Vid
 from astrbot.api.platform import MessageType
 from astrbot.api.provider import LLMResponse, ProviderRequest
 from astrbot.api.star import Context, Star
+
+try:
+    from astrbot.api.star import StarTools
+except ImportError:
+    StarTools = None
 
 # Legacy structured prompt: asks for points/summary/questions. Still used
 # when think_voice is "structured" so an existing setup can be compared
@@ -110,6 +118,7 @@ THINK_SYSTEM_PROMPT_HUMAN = (
     "- 不用每条消息都想到，也不用每轮都从同一句开头\n"
     "- 别写“估计还没说完”“先别急，等等看”这种安排事情、猜进度的句子\n"
     "- 别用“对方”“用户”当句子主语，也别在念头里解释你要不要现在回\n"
+    "- 直接写心里话本身，不要用括号、星号或引号把整句话包起来\n"
     "\n"
     "最后单独一行给决定：话要是说完了、或者这就是完整的问题，就 <<reply>>；"
     "话明显没说完（还在补、正在列举、刚发省略号或问号、还在连发表情包），"
@@ -121,21 +130,15 @@ THINK_SYSTEM_PROMPT_HUMAN = (
 _DECISION_MARKER = re.compile(
     r"<<\s*(reply|wait|ignore)(?:\s+([^\s>]{1,12}))?\s*>>", re.IGNORECASE
 )
-# Verified QQ (aiocqhttp / NapCat) system face IDs for optional ignore reactions.
-IGNORE_EMOJI_MAP: dict[str, str] = {
-    "赞": "76",
-    "心": "66",
-    "OK": "124",
-    "ok": "124",
-    "笑": "182",
-    "狗头": "179",
-}
 # Bounds for read-only group ambient interjections recorded while a window waits.
 AMBIENT_LIMIT = 8
 AMBIENT_CHARS = 120
 # Short-term private mood carryover across adjacent windows (in-memory only).
 MOOD_MEMORY_TURNS = 2
 MOOD_MEMORY_TTL = 600.0
+# Prevent consecutive read-without-reply within 10 minutes so persona-driven
+# silence never feels like the bot froze or went offline.
+IGNORE_COOLDOWN_SECONDS = 600.0
 # Only surface time awareness when chatting very late/early (23:00-06:59 after a
 # quiet pause) or after a noticeable silence gap, so normal daytime chat never
 # turns the bot into a repetitive clock.
@@ -261,7 +264,6 @@ class Verdict:
     action: str
     wait: float
     thought: str = ""
-    reaction: str = ""
 
 
 def format_thought(verdict: Verdict) -> str:
@@ -323,26 +325,47 @@ def format_thought_trajectory(
     return "\n".join(text if i == 0 else f"→ {text}" for i, text in enumerate(recent))
 
 
-def parse_ignore_reaction(raw: str) -> str:
-    """Extract an optional curated reaction tag from an ignore verdict."""
-    matches = list(_DECISION_MARKER.finditer(raw))
-    if matches:
-        marker = matches[-1]
-        if marker.group(1).lower() == "ignore":
-            tag = (marker.group(2) or "").strip()
-            if tag in IGNORE_EMOJI_MAP:
-                return "OK" if tag.lower() == "ok" else tag
-    start, end = raw.find("{"), raw.rfind("}")
-    if 0 <= start < end:
-        try:
-            loaded = json.loads(raw[start : end + 1])
-        except (ValueError, TypeError):
-            loaded = None
-        if isinstance(loaded, dict):
-            tag = str(loaded.get("reaction") or "").strip()
-            if tag in IGNORE_EMOJI_MAP:
-                return "OK" if tag.lower() == "ok" else tag
-    return ""
+_WRAPPER_PAIRS = (("(", ")"), ("（", "）"), ("[", "]"), ("【", "】"), ("*", "*"))
+
+
+def _strip_outer_pair(line: str) -> str:
+    """Strip one balanced outer wrapper pair (e.g. '(...)' or '（...）') from a line."""
+    s = line.strip()
+    while len(s) >= 2:
+        stripped = False
+        for left, right in _WRAPPER_PAIRS:
+            if not (s.startswith(left) and s.endswith(right)):
+                continue
+            inner = s[len(left) : -len(right)]
+            if left == right:
+                if left not in inner:
+                    s = inner.strip()
+                    stripped = True
+                    break
+            else:
+                depth = 0
+                balanced = True
+                for ch in inner:
+                    if ch == left:
+                        depth += 1
+                    elif ch == right:
+                        depth -= 1
+                        if depth < 0:
+                            balanced = False
+                            break
+                if balanced and depth == 0:
+                    s = inner.strip()
+                    stripped = True
+                    break
+        if not stripped:
+            break
+    return s
+
+
+def _normalize_human_thought(text: str) -> str:
+    """Remove accidental outer parentheses/brackets/asterisks around thought lines."""
+    lines = [_strip_outer_pair(line) for line in (text or "").splitlines()]
+    return "\n".join(line for line in lines if line).strip()
 
 
 def parse_verdict(
@@ -410,11 +433,12 @@ def parse_verdict(
                 except (TypeError, ValueError):
                     wait = 0.0
             else:
-                thought = raw.strip()
+                thought = _normalize_human_thought(raw.strip())
                 if not thought or len(thought) > 2000:
                     return None
                 return thought, [], "", [], "wait", random_wait
 
+        thought = _normalize_human_thought(thought)
         if action in ("reply", "ignore"):
             if not (0 < wait < 3600):
                 wait = THINK_REPLY_PAUSE
@@ -638,18 +662,446 @@ class MergeWindow:
         return [message for message in messages if message.lines or message.images]
 
 
+DEFAULT_THOUGHT_CMD_TRIGGER = "思维链,thoughts,思考链"
+DEFAULT_THOUGHT_HISTORY_LIMIT = 100
+_SYMBOL_PREFIXES = ("/", "!", "！", "#", "$", "~", ".", "。")
+
+
+def parse_thought_triggers(raw: object) -> list[str]:
+    """Parse comma-separated custom trigger words for querying thoughts.
+
+    An explicit empty string disables the chat command; ``None`` falls back to
+    ``DEFAULT_THOUGHT_CMD_TRIGGER``.
+    """
+    if raw is None:
+        raw = DEFAULT_THOUGHT_CMD_TRIGGER
+    text = str(raw).strip()
+    if not text:
+        return []
+    result: list[str] = []
+    seen: set[str] = set()
+    for part in re.split(r"[,，\n]+", text):
+        token = part.strip()
+        if not token:
+            continue
+        key = token.lower()
+        if key not in seen:
+            seen.add(key)
+            result.append(token)
+    return result
+
+
+def match_thought_command(
+    text: str,
+    triggers: list[str],
+    wake_prefixes: list[str] | None = None,
+    is_wake: bool = False,
+) -> bool:
+    """Return True when ``text`` exactly invokes one of ``triggers``.
+
+    Supports:
+    - triggers that already start with a symbol prefix (e.g. ``/看内心`` or ``#内心``)
+    - ``/<trigger>`` and ``<wake_prefix><trigger>`` for non-empty prefixes
+    - bare ``<trigger>`` only when the host marked the message as a wake/at command
+      (avoiding accidental triggers during ordinary conversation).
+    """
+    msg = (text or "").strip()
+    if not msg or not triggers:
+        return False
+    msg_lower = msg.lower()
+
+    prefixes: list[str] = ["/"]
+    for p in wake_prefixes or []:
+        ps = str(p or "").strip()
+        if ps and ps not in prefixes:
+            prefixes.append(ps)
+
+    for raw_trigger in triggers:
+        trig = raw_trigger.strip()
+        if not trig:
+            continue
+        trig_lower = trig.lower()
+        # Exact match when trigger itself includes a symbol prefix.
+        if trig.startswith(_SYMBOL_PREFIXES):
+            if msg_lower == trig_lower:
+                return True
+            stripped = trig.lstrip("/!！#$~.。").strip().lower()
+            if stripped and is_wake and msg_lower == stripped:
+                return True
+            continue
+        # Match <prefix><trigger> for '/' and configured non-empty wake prefixes.
+        for prefix in prefixes:
+            if msg_lower == f"{prefix.lower()}{trig_lower}":
+                return True
+        # Match bare <trigger> when the message is already an @/wake command.
+        if is_wake and msg_lower == trig_lower:
+            return True
+    return False
+
+
+def _read_web_request_args() -> dict[str, str]:
+    """Read query arguments from the active AstrBot / Quart request context."""
+    for mod_path, attr in (
+        ("astrbot.dashboard.plugin_request", "request"),
+        ("quart", "request"),
+    ):
+        try:
+            mod = __import__(mod_path, fromlist=[attr])
+            req = getattr(mod, attr, None)
+            if req is None:
+                continue
+            args = getattr(req, "args", None) or getattr(req, "query_params", None)
+            if args is not None:
+                return {str(k): str(v) for k, v in dict(args).items()}
+        except Exception:
+            continue
+    return {}
+
+
+async def _read_web_request_json() -> dict:
+    """Read a JSON body dict from the active AstrBot / Quart request context."""
+    for mod_path, attr in (
+        ("astrbot.dashboard.plugin_request", "request"),
+        ("quart", "request"),
+    ):
+        try:
+            mod = __import__(mod_path, fromlist=[attr])
+            req = getattr(mod, attr, None)
+            if req is None:
+                continue
+            get_json = getattr(req, "get_json", None) or getattr(req, "json", None)
+            if callable(get_json):
+                try:
+                    data = get_json(silent=True)
+                except TypeError:
+                    data = get_json()
+                if inspect.isawaitable(data):
+                    data = await data
+                if isinstance(data, dict):
+                    return data
+        except Exception:
+            continue
+    return {}
+
+
+class ThoughtHistoryStore:
+    """Lightweight SQLite store for persisted thought chains (stdlib-only)."""
+
+    def __init__(self, db_path: Path | str) -> None:
+        self.db_path = str(db_path)
+        self._lock = threading.Lock()
+        if self.db_path != ":memory:":
+            Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
+        self._conn = sqlite3.connect(self.db_path, check_same_thread=False)
+        self._conn.row_factory = sqlite3.Row
+        with self._lock:
+            if self.db_path != ":memory:":
+                self._conn.execute("PRAGMA journal_mode=WAL;")
+            self._conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS thought_records (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    session_key TEXT NOT NULL,
+                    session_label TEXT NOT NULL,
+                    sender_label TEXT NOT NULL DEFAULT '',
+                    is_group INTEGER NOT NULL DEFAULT 0,
+                    created_at REAL NOT NULL,
+                    time_str TEXT NOT NULL,
+                    messages_json TEXT NOT NULL,
+                    ambient_json TEXT NOT NULL,
+                    thoughts_json TEXT NOT NULL,
+                    final_action TEXT NOT NULL DEFAULT 'reply',
+                    total_wait REAL NOT NULL DEFAULT 0.0,
+                    merged_count INTEGER NOT NULL DEFAULT 1
+                )
+                """
+            )
+            cols = {
+                str(r[1])
+                for r in self._conn.execute("PRAGMA table_info(thought_records)").fetchall()
+            }
+            if "sender_label" not in cols:
+                self._conn.execute(
+                    "ALTER TABLE thought_records ADD COLUMN sender_label TEXT NOT NULL DEFAULT ''"
+                )
+            self._conn.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_thought_records_session_time
+                ON thought_records (session_key, created_at DESC, id DESC)
+                """
+            )
+            self._conn.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_thought_records_created
+                ON thought_records (created_at DESC, id DESC)
+                """
+            )
+            self._conn.commit()
+
+    @staticmethod
+    def _row_to_dict(row: sqlite3.Row) -> dict:
+        def _loads(raw: str) -> list:
+            try:
+                val = json.loads(raw)
+                return val if isinstance(val, list) else []
+            except Exception:
+                return []
+
+        sender_label = ""
+        try:
+            sender_label = str(row["sender_label"] or "")
+        except (KeyError, IndexError):
+            sender_label = ""
+        return {
+            "id": int(row["id"]),
+            "session_key": str(row["session_key"]),
+            "session_label": str(row["session_label"]),
+            "sender_label": sender_label,
+            "is_group": bool(row["is_group"]),
+            "created_at": float(row["created_at"]),
+            "time": str(row["time_str"]),
+            "messages": _loads(row["messages_json"]),
+            "ambient": _loads(row["ambient_json"]),
+            "thoughts": _loads(row["thoughts_json"]),
+            "final_action": str(row["final_action"]),
+            "total_wait": float(row["total_wait"]),
+            "merged_count": int(row["merged_count"]),
+        }
+
+    def append(self, record: dict, max_records: int = DEFAULT_THOUGHT_HISTORY_LIMIT) -> int | None:
+        if max_records <= 0:
+            return None
+        sess_key = str(record.get("session_key") or "")
+        with self._lock:
+            cur = self._conn.execute(
+                """
+                INSERT INTO thought_records (
+                    session_key, session_label, sender_label, is_group, created_at, time_str,
+                    messages_json, ambient_json, thoughts_json,
+                    final_action, total_wait, merged_count
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    sess_key,
+                    str(record.get("session_label") or ""),
+                    str(record.get("sender_label") or ""),
+                    1 if record.get("is_group") else 0,
+                    float(record.get("created_at") or time.time()),
+                    str(record.get("time") or time.strftime("%m-%d %H:%M:%S")),
+                    json.dumps(record.get("messages") or [], ensure_ascii=False),
+                    json.dumps(record.get("ambient") or [], ensure_ascii=False),
+                    json.dumps(record.get("thoughts") or [], ensure_ascii=False),
+                    str(record.get("final_action") or "reply"),
+                    float(record.get("total_wait") or 0.0),
+                    int(record.get("merged_count") or 1),
+                ),
+            )
+            row_id = cur.lastrowid
+            # Per-session quota: trim only the current film roll so busy groups
+            # never evict private chats or other sessions.
+            self._conn.execute(
+                """
+                DELETE FROM thought_records
+                WHERE session_key = ?
+                  AND id NOT IN (
+                      SELECT id FROM thought_records
+                      WHERE session_key = ?
+                      ORDER BY created_at DESC, id DESC
+                      LIMIT ?
+                  )
+                """,
+                (sess_key, sess_key, int(max_records)),
+            )
+            self._conn.commit()
+            return int(row_id) if row_id is not None else None
+
+    def get_latest(self, session_key: str) -> dict | None:
+        with self._lock:
+            row = self._conn.execute(
+                """
+                SELECT * FROM thought_records
+                WHERE session_key = ?
+                ORDER BY created_at DESC, id DESC
+                LIMIT 1
+                """,
+                (session_key,),
+            ).fetchone()
+        return self._row_to_dict(row) if row is not None else None
+
+    def list_sessions(self, limit: int = 100) -> dict:
+        with self._lock:
+            stat_row = self._conn.execute(
+                """
+                SELECT
+                    COUNT(*) AS total_records,
+                    COALESCE(SUM(merged_count), 0) AS total_messages,
+                    COALESCE(SUM(CASE WHEN merged_count > 1 THEN merged_count - 1 ELSE 0 END), 0) AS saved_calls,
+                    COALESCE(SUM(CASE WHEN final_action = 'ignore' THEN 1 ELSE 0 END), 0) AS ignore_count,
+                    COALESCE(SUM(CASE WHEN final_action = 'fallback' THEN 1 ELSE 0 END), 0) AS fallback_count,
+                    COALESCE(AVG(total_wait), 0.0) AS avg_wait
+                FROM thought_records
+                """
+            ).fetchone()
+            rows = self._conn.execute(
+                """
+                SELECT
+                    r.session_key,
+                    r.session_label,
+                    r.is_group,
+                    r.created_at,
+                    r.time_str,
+                    r.final_action,
+                    r.messages_json,
+                    r.thoughts_json,
+                    agg.record_count
+                FROM thought_records r
+                INNER JOIN (
+                    SELECT session_key, MAX(id) AS max_id, COUNT(*) AS record_count
+                    FROM thought_records
+                    GROUP BY session_key
+                ) agg ON r.id = agg.max_id
+                ORDER BY r.created_at DESC, r.id DESC
+                LIMIT ?
+                """,
+                (max(1, min(int(limit), 500)),),
+            ).fetchall()
+
+        sessions = []
+        for row in rows:
+            item = self._row_to_dict(
+                {
+                    "id": 0,
+                    "session_key": row["session_key"],
+                    "session_label": row["session_label"],
+                    "is_group": row["is_group"],
+                    "created_at": row["created_at"],
+                    "time_str": row["time_str"],
+                    "messages_json": row["messages_json"],
+                    "ambient_json": "[]",
+                    "thoughts_json": row["thoughts_json"],
+                    "final_action": row["final_action"],
+                    "total_wait": 0.0,
+                    "merged_count": 1,
+                }
+            )
+            preview = ""
+            for t in reversed(item["thoughts"]):
+                preview = str(t.get("thought") or t.get("summary") or "").strip()
+                if preview:
+                    break
+            if not preview and item["messages"]:
+                preview = str(item["messages"][0])
+            sessions.append(
+                {
+                    "session_key": item["session_key"],
+                    "session_label": item["session_label"] or item["session_key"],
+                    "is_group": item["is_group"],
+                    "record_count": int(row["record_count"]),
+                    "last_time": item["time"],
+                    "last_created_at": item["created_at"],
+                    "last_action": item["final_action"],
+                    "preview": " ".join(preview.split())[:80],
+                }
+            )
+
+        stats = {
+            "total_records": int(stat_row["total_records"] or 0),
+            "total_messages": int(stat_row["total_messages"] or 0),
+            "saved_calls": int(stat_row["saved_calls"] or 0),
+            "ignore_count": int(stat_row["ignore_count"] or 0),
+            "fallback_count": int(stat_row["fallback_count"] or 0),
+            "avg_wait": round(float(stat_row["avg_wait"] or 0.0), 1),
+        }
+        return {"sessions": sessions, "stats": stats}
+
+    def list_records(
+        self,
+        session_key: str = "",
+        action: str = "",
+        query: str = "",
+        limit: int = 50,
+        offset: int = 0,
+    ) -> dict:
+        clauses: list[str] = []
+        params: list[object] = []
+        if session_key:
+            clauses.append("session_key = ?")
+            params.append(session_key)
+        if action in ("reply", "ignore", "fallback"):
+            clauses.append("final_action = ?")
+            params.append(action)
+        if query:
+            like = f"%{query}%"
+            clauses.append(
+                "(messages_json LIKE ? OR thoughts_json LIKE ? OR ambient_json LIKE ? OR session_label LIKE ? OR sender_label LIKE ?)"
+            )
+            params.extend([like, like, like, like, like])
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        lim = max(1, min(int(limit), 200))
+        off = max(0, int(offset))
+        with self._lock:
+            total = int(
+                self._conn.execute(
+                    f"SELECT COUNT(*) FROM thought_records {where}", params
+                ).fetchone()[0]
+            )
+            rows = self._conn.execute(
+                f"""
+                SELECT * FROM thought_records
+                {where}
+                ORDER BY created_at DESC, id DESC
+                LIMIT ? OFFSET ?
+                """,
+                [*params, lim, off],
+            ).fetchall()
+        return {
+            "records": [self._row_to_dict(r) for r in rows],
+            "total": total,
+            "limit": lim,
+            "offset": off,
+        }
+
+    def clear(self, session_key: str = "") -> int:
+        with self._lock:
+            if session_key:
+                cur = self._conn.execute(
+                    "DELETE FROM thought_records WHERE session_key = ?",
+                    (session_key,),
+                )
+            else:
+                cur = self._conn.execute("DELETE FROM thought_records")
+            self._conn.commit()
+            return int(cur.rowcount or 0)
+
+    def close(self) -> None:
+        with self._lock:
+            try:
+                self._conn.close()
+            except Exception:
+                pass
+
+
 class ReplyMergePlugin(Star):
     """Hold LLM requests in a thought-driven window and merge follow-ups."""
 
-    def __init__(self, context: Context, config: AstrBotConfig) -> None:
+    def __init__(
+        self,
+        context: Context,
+        config: AstrBotConfig,
+        history_db_path: Path | str | None = None,
+    ) -> None:
         """Initialize the plugin with an empty open-window table.
 
         Args:
             context: AstrBot plugin context.
             config: Plugin config rendered from _conf_schema.json.
+            history_db_path: Optional override for the SQLite history database path.
         """
         super().__init__(context)
         self.config = config
+        self.history_store: ThoughtHistoryStore | None = self._init_history_store(
+            history_db_path
+        )
         # merge_key -> MergeWindow, present only while a leader is waiting.
         self.pending: dict[str, MergeWindow] = {}
         # merge_key -> (MergeWindow, armed_at) for requests that left
@@ -704,6 +1156,194 @@ class ReplyMergePlugin(Star):
                     )
                     self.orphaned.setdefault(key, []).append((closed_at, window))
             delattr(context, "_reply_merge_handoff")
+        self._register_web_apis()
+
+    def _init_history_store(
+        self, override_path: Path | str | None = None
+    ) -> ThoughtHistoryStore | None:
+        """Initialize the persisted SQLite thought store when available."""
+        try:
+            if override_path is not None:
+                return ThoughtHistoryStore(override_path)
+            if StarTools is not None and hasattr(StarTools, "get_data_dir"):
+                data_dir = Path(StarTools.get_data_dir("astrbot_plugin_reply_merge"))
+                return ThoughtHistoryStore(data_dir / "thoughts.db")
+        except Exception as exc:
+            logger.warning(f"[merge] thought history store disabled: {exc}")
+        return None
+
+    def _register_web_apis(self) -> None:
+        """Register plugin WebUI APIs on AstrBot versions that support them."""
+        register = getattr(self.context, "register_web_api", None)
+        if not callable(register):
+            return
+        try:
+            register(
+                "/astrbot_plugin_reply_merge/sessions",
+                self._web_api_sessions,
+                ["GET"],
+                "List thought history sessions and summary stats",
+            )
+            register(
+                "/astrbot_plugin_reply_merge/records",
+                self._web_api_records,
+                ["GET"],
+                "List thought history records",
+            )
+            register(
+                "/astrbot_plugin_reply_merge/clear",
+                self._web_api_clear,
+                ["POST"],
+                "Clear thought history records",
+            )
+        except Exception as exc:
+            logger.warning(f"[merge] failed to register WebUI APIs: {exc}")
+
+    def api_sessions(self, limit: int = 100) -> dict:
+        """Return session summaries and stats for the WebUI."""
+        if self.history_store is not None:
+            return self.history_store.list_sessions(limit=limit)
+        sessions = []
+        total_messages = 0
+        saved_calls = 0
+        ignore_count = 0
+        fallback_count = 0
+        for key, chain in reversed(list(self.last_chain.items())):
+            msgs = chain.get("messages") or []
+            thoughts = chain.get("thoughts") or []
+            total_messages += len(msgs)
+            if len(msgs) > 1:
+                saved_calls += len(msgs) - 1
+            action = str(chain.get("final_action") or "reply")
+            if action == "ignore":
+                ignore_count += 1
+            elif action == "fallback":
+                fallback_count += 1
+            preview = ""
+            for t in reversed(thoughts):
+                preview = str(t.get("thought") or t.get("summary") or "").strip()
+                if preview:
+                    break
+            sessions.append(
+                {
+                    "session_key": key,
+                    "session_label": str(chain.get("session_label") or key),
+                    "is_group": bool(chain.get("is_group")),
+                    "record_count": 1,
+                    "last_time": str(chain.get("time") or ""),
+                    "last_created_at": float(chain.get("created_at") or 0.0),
+                    "last_action": action,
+                    "preview": " ".join(preview.split())[:80],
+                }
+            )
+        return {
+            "sessions": sessions[:limit],
+            "stats": {
+                "total_records": len(self.last_chain),
+                "total_messages": total_messages,
+                "saved_calls": saved_calls,
+                "ignore_count": ignore_count,
+                "fallback_count": fallback_count,
+                "avg_wait": 0.0,
+            },
+        }
+
+    def api_records(
+        self,
+        session_key: str = "",
+        action: str = "",
+        query: str = "",
+        limit: int = 50,
+        offset: int = 0,
+    ) -> dict:
+        """Return thought history records filtered by session/action/query."""
+        if self.history_store is not None:
+            return self.history_store.list_records(
+                session_key=session_key,
+                action=action,
+                query=query,
+                limit=limit,
+                offset=offset,
+            )
+        items = []
+        q_lower = (query or "").strip().lower()
+        for key, chain in reversed(list(self.last_chain.items())):
+            if session_key and key != session_key:
+                continue
+            final_action = str(chain.get("final_action") or "reply")
+            if action in ("reply", "ignore", "fallback") and final_action != action:
+                continue
+            record = {
+                "id": 0,
+                "session_key": key,
+                "session_label": str(chain.get("session_label") or key),
+                "is_group": bool(chain.get("is_group")),
+                "created_at": float(chain.get("created_at") or 0.0),
+                "time": str(chain.get("time") or ""),
+                "messages": list(chain.get("messages") or []),
+                "ambient": list(chain.get("ambient") or []),
+                "thoughts": list(chain.get("thoughts") or []),
+                "final_action": final_action,
+                "total_wait": float(chain.get("total_wait") or 0.0),
+                "merged_count": len(chain.get("messages") or []),
+            }
+            if q_lower:
+                haystack = json.dumps(record, ensure_ascii=False).lower()
+                if q_lower not in haystack:
+                    continue
+            items.append(record)
+        total = len(items)
+        return {
+            "records": items[offset : offset + limit],
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+        }
+
+    def api_clear(self, session_key: str = "") -> dict:
+        """Clear persisted and in-memory thought history."""
+        deleted = 0
+        if self.history_store is not None:
+            deleted = self.history_store.clear(session_key=session_key)
+        if session_key:
+            self.last_chain.pop(session_key, None)
+        else:
+            self.last_chain.clear()
+        return {"deleted": deleted, "session_key": session_key}
+
+    async def _web_api_sessions(self) -> dict:
+        args = _read_web_request_args()
+        try:
+            limit = int(args.get("limit", 100))
+        except (TypeError, ValueError):
+            limit = 100
+        return {"status": "ok", "data": self.api_sessions(limit=limit)}
+
+    async def _web_api_records(self) -> dict:
+        args = _read_web_request_args()
+        try:
+            limit = int(args.get("limit", 50))
+        except (TypeError, ValueError):
+            limit = 50
+        try:
+            offset = int(args.get("offset", 0))
+        except (TypeError, ValueError):
+            offset = 0
+        return {
+            "status": "ok",
+            "data": self.api_records(
+                session_key=args.get("session_key", "").strip(),
+                action=args.get("action", "").strip(),
+                query=args.get("q", "").strip(),
+                limit=limit,
+                offset=offset,
+            ),
+        }
+
+    async def _web_api_clear(self) -> dict:
+        body = await _read_web_request_json()
+        session_key = str(body.get("session_key") or "").strip()
+        return {"status": "ok", "data": self.api_clear(session_key=session_key)}
 
     async def terminate(self) -> None:
         """Drain accepted requests before the host removes this plugin's hooks.
@@ -765,6 +1405,9 @@ class ReplyMergePlugin(Star):
         self.last_chain.clear()
         self.mood_memory.clear()
         self.last_turn_at.clear()
+        if self.history_store is not None:
+            self.history_store.close()
+            self.history_store = None
 
     def _next_order(self) -> int:
         """Return the next arrival order.
@@ -1052,11 +1695,18 @@ class ReplyMergePlugin(Star):
     def _ignore_allowed(self, event: AstrMessageEvent, window: MergeWindow) -> bool:
         """Tell whether the thinking layer may choose read-without-reply.
 
-        Forbidden whenever the window carries rescued/stale earlier messages so
-        superseded user input is never silently dropped.
+        Forbidden whenever the window carries rescued/stale earlier messages or
+        the same sender was just ignored recently (preventing consecutive
+        ignores that feel like the bot froze).
         """
         if window.earlier:
             return False
+        key = merge_key(event)
+        last = self.last_chain.get(key)
+        if last and last.get("final_action") == "ignore":
+            last_at = self.last_turn_at.get(key)
+            if last_at is None or (time.monotonic() - last_at) <= IGNORE_COOLDOWN_SECONDS:
+                return False
         mode = str(self.config.get("allow_ignore", "off") or "off").strip().lower()
         if mode == "both":
             return True
@@ -1083,29 +1733,111 @@ class ReplyMergePlugin(Star):
             return verdict if verdict.action == "ignore" else None
         return None
 
-    def _archive_chain(self, key: str, window: MergeWindow) -> None:
-        """Archive the finished window's chain for show_thoughts and mood memory."""
-        self.last_chain[key] = {
-            "time": time.strftime("%m-%d %H:%M:%S"),
-            "messages": [
-                "\n".join(message.lines).removeprefix("- ").strip()
-                for message in window.all_messages()
-            ],
-            "thoughts": [
-                {
-                    "points": v.points,
-                    "summary": v.summary,
-                    "questions": v.questions,
-                    "thought": v.thought,
-                    "action": v.action,
-                    "wait": w,
-                    "reaction": v.reaction,
-                }
-                for v, w in zip(window.thoughts, window.waits)
-            ],
+    @staticmethod
+    def _build_session_info(
+        key: str, event: AstrMessageEvent | None
+    ) -> tuple[str, str, str, bool]:
+        """Build (store_session_key, session_label, sender_label, is_group).
+
+        Group chats are grouped into one film roll per group (keyed by UMO) with
+        the triggering member recorded in ``sender_label``; private chats keep
+        one roll per user.
+        """
+        if event is None:
+            is_group = ":GroupMessage:" in key
+            store_key = key.rsplit(":", 1)[0] if (is_group and ":" in key) else key
+            return store_key, store_key, "", is_group
+        is_private_fn = getattr(event, "is_private_chat", None)
+        is_group = not (is_private_fn() if callable(is_private_fn) else False)
+        get_name = getattr(event, "get_sender_name", None)
+        get_sid = getattr(event, "get_sender_id", None)
+        get_sess = getattr(event, "get_session_id", None)
+        sender = " ".join((str(get_name() or "") if callable(get_name) else "").split())[:24].strip()
+        sender_id = (str(get_sid() or "") if callable(get_sid) else "").strip()
+        session_id = (str(get_sess() or "") if callable(get_sess) else "").strip()
+        if not session_id and ":" in key:
+            parts = key.split(":")
+            if len(parts) >= 3:
+                session_id = parts[2]
+        if is_group:
+            umo = str(getattr(event, "unified_msg_origin", "") or "").strip()
+            store_key = umo or (key.rsplit(":", 1)[0] if ":" in key else key)
+            group_tag = f"群聊 {session_id}" if session_id else "群聊"
+            who = sender or sender_id
+            return store_key, group_tag, who, True
+        who = sender or sender_id or session_id
+        return key, (f"私聊 · {who}" if who else "私聊"), "", False
+
+    def _archive_chain(
+        self,
+        key: str,
+        window: MergeWindow,
+        event: AstrMessageEvent | None = None,
+    ) -> None:
+        """Archive the finished window's chain for show_thoughts, WebUI and mood memory."""
+        messages = [
+            "\n".join(message.lines).removeprefix("- ").strip()
+            for message in window.all_messages()
+        ]
+        ambient = [
+            f"{speaker}：{text}" if speaker else text
+            for _, speaker, text in window.ambient
+            if text
+        ]
+        thoughts = [
+            {
+                "points": v.points,
+                "summary": v.summary,
+                "questions": v.questions,
+                "thought": v.thought,
+                "action": v.action,
+                "wait": w,
+            }
+            for v, w in zip(window.thoughts, window.waits)
+        ]
+        if window.close_reason == "ignore":
+            final_action = "ignore"
+        elif thoughts and thoughts[-1].get("action") == "fallback":
+            final_action = "fallback"
+        else:
+            final_action = "reply"
+        store_key, session_label, sender_label, is_group = self._build_session_info(key, event)
+        created_at = time.time()
+        time_str = time.strftime("%m-%d %H:%M:%S")
+        total_wait = round(sum(float(w or 0.0) for w in window.waits), 2)
+
+        entry = {
+            "session_key": store_key,
+            "session_label": session_label,
+            "sender_label": sender_label,
+            "is_group": is_group,
+            "created_at": created_at,
+            "time": time_str,
+            "messages": messages,
+            "ambient": ambient,
+            "thoughts": thoughts,
+            "final_action": final_action,
+            "total_wait": total_wait,
+            "merged_count": len(messages),
         }
+        self.last_chain[key] = entry
         if len(self.last_chain) > 100:
             self.last_chain.pop(next(iter(self.last_chain)))
+
+        if self.history_store is not None and thoughts:
+            try:
+                limit = int(
+                    self.config.get(
+                        "thought_history_limit", DEFAULT_THOUGHT_HISTORY_LIMIT
+                    )
+                )
+            except (TypeError, ValueError):
+                limit = DEFAULT_THOUGHT_HISTORY_LIMIT
+            if limit > 0:
+                try:
+                    self.history_store.append(entry, max_records=limit)
+                except Exception as exc:
+                    logger.warning(f"[merge] failed to persist thought record: {exc}")
 
         now = time.monotonic()
         self.last_turn_at[key] = now
@@ -1191,40 +1923,6 @@ class ReplyMergePlugin(Star):
             )
             return f"[当前时间：{clock}，{gap_desc}（仅作背景参考，不必刻意提时间）]"
         return f"[当前时间：{clock}（仅作背景参考，不必刻意提时间）]"
-
-    async def _react_on_ignore(
-        self, event: AstrMessageEvent, window: MergeWindow, verdict: Verdict
-    ) -> None:
-        """Optionally attach a QQ emoji reaction on aiocqhttp when ignoring."""
-        if not self.config.get("ignore_react", False):
-            return
-        emoji_id = IGNORE_EMOJI_MAP.get(verdict.reaction or "")
-        if not emoji_id:
-            return
-        try:
-            if event.get_platform_name() != "aiocqhttp":
-                return
-            bot = getattr(event, "bot", None)
-            call_action = getattr(bot, "call_action", None)
-            msg_id = str(
-                window.last_message_id
-                or getattr(event.message_obj, "message_id", "")
-                or ""
-            ).strip()
-            if not callable(call_action) or not msg_id.isdigit():
-                return
-            await asyncio.wait_for(
-                call_action(
-                    "set_msg_emoji_like",
-                    message_id=int(msg_id),
-                    emoji_id=emoji_id,
-                ),
-                timeout=5.0,
-            )
-        except asyncio.CancelledError:
-            raise
-        except Exception as e:
-            logger.warning(f"[merge] ignore emoji reaction skipped: {e}")
 
     def _get_runner_config(self, event: AstrMessageEvent) -> dict:
         """Read runner selection and options from either host config schema."""
@@ -1350,21 +2048,15 @@ class ReplyMergePlugin(Star):
             != "structured"
         )
         ignore_allowed = self._ignore_allowed(event, window)
-        ignore_react = bool(self.config.get("ignore_react", False))
         if human_voice:
             base_prompt = THINK_SYSTEM_PROMPT_HUMAN
             if ignore_allowed:
-                react_hint = (
-                    "；若想顺手贴个表情收尾，可写成 <<ignore 赞>>、<<ignore 心>>、"
-                    "<<ignore OK>>、<<ignore 笑>> 或 <<ignore 狗头>>"
-                    if ignore_react
-                    else ""
-                )
                 base_prompt += (
-                    "\n补充（极度克制使用）：只有当对方纯水话、或只是随口敷衍/收尾"
-                    "（如“嗯”“好”“哈哈”或纯结束语表情包）且完全不需要接话时，"
-                    f"才给 <<ignore>> 表示已读不回{react_hint}；"
-                    "只要对方在提问、分享、倾诉或期待回应，一律不能给 ignore。"
+                    "\n补充（顺着你的人格与当下心境自然决定）：如果对方只是水话、敷衍收尾"
+                    "（如“嗯”“好”“哈哈”或纯结束语表情包）、话题自然结束，"
+                    "或者按你骨子里的脾气与此刻情绪确实懒得接话、想晾着对方一会儿/有点不想搭理，"
+                    "可以给 <<ignore>> 表示已读不回；"
+                    "但如果对方正在认真提问或求助，别装死，哪怕按你的性格冷淡地回一句也要给 <<reply>>。"
                 )
             if style_context:
                 system_prompt = (
@@ -1380,8 +2072,8 @@ class ReplyMergePlugin(Star):
             base_prompt = THINK_SYSTEM_PROMPT_STRUCTURED
             if ignore_allowed:
                 base_prompt += (
-                    ' 补充：仅当对方是纯结束语/敷衍水话且无需回复时，action 可取 "ignore"'
-                    "（否则不要使用）。"
+                    ' 补充：若对方是水话/收尾，或按当前人设与心境确实不想接话时，action 可取 "ignore"'
+                    "；但对方认真提问求助时请回复。"
                 )
             if style_context:
                 system_prompt = (
@@ -1667,16 +2359,14 @@ class ReplyMergePlugin(Star):
             logger.warning(f"[merge] unparsable thought verdict: {raw[:200]}")
             return None
         thought, points, summary, questions, action, wait = parsed
-        reaction = parse_ignore_reaction(raw) if action == "ignore" else ""
         if action == "ignore" and not ignore_allowed:
             action = "reply"
-            reaction = ""
         # Only mark these pictures and messages as seen once the pass actually
         # produced a verdict: a failed pass retries them instead of silently
         # losing them from the rest of the chain.
         window.think_images_seen.update(think_images)
         window.think_messages_seen.update(pass_orders)
-        return Verdict(points, summary, questions, action, wait, thought, reaction)
+        return Verdict(points, summary, questions, action, wait, thought)
 
     @filter.event_message_type(filter.EventMessageType.ALL)
     async def collect_followup(self, event: AstrMessageEvent) -> None:
@@ -1697,6 +2387,9 @@ class ReplyMergePlugin(Star):
         # Platform notices (member joined, recalled, etc.) are not part of
         # the user's burst.
         if event.get_message_type() == MessageType.OTHER_MESSAGE:
+            return
+        # Never swallow a configured custom thought-query command into an open window.
+        if self._matches_thought_command(event):
             return
         # A slash command must run instead of being folded into the window:
         # swallowing it would drop the command's own output and feed its
@@ -1876,8 +2569,7 @@ class ReplyMergePlugin(Star):
         ignore_verdict = self._should_ignore(event, window)
         if ignore_verdict is not None:
             window.close_reason = "ignore"
-            self._archive_chain(key, window)
-            await self._react_on_ignore(event, window, ignore_verdict)
+            self._archive_chain(key, window, event=event)
             logger.info(f"[merge] read without replying ({key})")
             event.stop_event()
             return
@@ -2193,8 +2885,7 @@ class ReplyMergePlugin(Star):
             ignore_verdict = self._should_ignore(event, window)
             if ignore_verdict is not None:
                 window.close_reason = "ignore"
-                self._archive_chain(key, window)
-                await self._react_on_ignore(event, window, ignore_verdict)
+                self._archive_chain(key, window, event=event)
                 logger.info(f"[merge] read without replying ({key})")
                 event.stop_event()
                 return
@@ -2240,7 +2931,7 @@ class ReplyMergePlugin(Star):
             )
             # Archive the finished chain for the show_thoughts command
             # before req.prompt gets the merge blocks appended below.
-            self._archive_chain(key, window)
+            self._archive_chain(key, window, event=event)
 
             # The reply never learns who is speaking: the host's group context
             # block only lists messages sent after the last reply, so the
@@ -2422,15 +3113,73 @@ class ReplyMergePlugin(Star):
             logger.info(f"[merge] dropped a reply superseded by a newer window ({key})")
             resp.completion_text = ""
 
-    @filter.command("思维链", alias={"thoughts", "思考链"})
+    def _wake_prefixes(self) -> list[str]:
+        """Read configured AstrBot wake prefixes if available on context."""
+        get_cfg = getattr(self.context, "get_config", None)
+        if callable(get_cfg):
+            try:
+                cfg = get_cfg()
+                if isinstance(cfg, dict):
+                    raw = cfg.get("wake_prefix")
+                    if isinstance(raw, list):
+                        return [str(p) for p in raw if str(p or "").strip()]
+                    if isinstance(raw, str) and raw.strip():
+                        return [raw.strip()]
+            except Exception:
+                pass
+        return []
+
+    def _matches_thought_command(self, event: AstrMessageEvent) -> bool:
+        """Return True if ``event`` matches the configured thought query triggers."""
+        triggers = parse_thought_triggers(
+            self.config.get("thought_cmd_trigger", DEFAULT_THOUGHT_CMD_TRIGGER)
+        )
+        if not triggers:
+            return False
+        text = (event.get_message_str() or "").strip()
+        if not text:
+            return False
+        return match_thought_command(
+            text,
+            triggers,
+            wake_prefixes=self._wake_prefixes(),
+            is_wake=bool(getattr(event, "is_at_or_wake_command", False)),
+        )
+
+    def _can_query_thoughts(self, event: AstrMessageEvent) -> bool:
+        """Check whether ``event`` is allowed by ``thought_cmd_permission``."""
+        perm = str(self.config.get("thought_cmd_permission", "all") or "all").strip().lower()
+        if perm == "off":
+            return False
+        if perm == "admin":
+            is_admin = getattr(event, "is_admin", None)
+            return bool(is_admin()) if callable(is_admin) else False
+        if perm == "private":
+            return bool(event.is_private_chat())
+        return True
+
+    @filter.event_message_type(filter.EventMessageType.ALL, priority=100)
+    async def handle_thought_command(self, event: AstrMessageEvent):
+        """Intercept the configurable thought-chain trigger before debounce."""
+        if event.get_message_type() == MessageType.OTHER_MESSAGE:
+            return
+        if not self._matches_thought_command(event):
+            return
+        if not self._can_query_thoughts(event):
+            # Silently ignore disallowed queries so they do not leak into the LLM.
+            event.stop_event()
+            return
+        async for result in self.show_thoughts(event):
+            yield result
+        event.stop_event()
+
     async def show_thoughts(self, event: AstrMessageEvent):
         """Show the latest thought chain of the current chat.
 
         Renders the most recently finished merge window of this session:
         the merged messages and every thought pass with its decision, so the
-        bot's inner voice is inspectable from chat. Entries written by the
-        human-voice prompt render as prose; older structured entries still
-        render as points/summary.
+        bot's inner voice is inspectable from chat. Falls back to persisted
+        SQLite history if the plugin was recently restarted.
 
         Args:
             event: Command event.
@@ -2438,8 +3187,19 @@ class ReplyMergePlugin(Star):
         Yields:
             The rendered thought chain as one plain-text message.
         """
-        chain = self.last_chain.get(merge_key(event))
-        if not chain or not chain["thoughts"]:
+        key = merge_key(event)
+        chain = self.last_chain.get(key)
+        if (not chain or not chain.get("thoughts")) and self.history_store is not None:
+            try:
+                chain = self.history_store.get_latest(key)
+                if not chain:
+                    umo = str(getattr(event, "unified_msg_origin", "") or "").strip()
+                    if umo and umo != key:
+                        chain = self.history_store.get_latest(umo)
+            except Exception as exc:
+                logger.warning(f"[merge] failed to read persisted thought record: {exc}")
+                chain = None
+        if not chain or not chain.get("thoughts"):
             yield event.plain_result(
                 "还没有思考记录（需开启思维链思考并完成过一次回复）"
             )
@@ -2458,8 +3218,7 @@ class ReplyMergePlugin(Star):
             if action == "reply":
                 badge = "可以回了"
             elif action == "ignore":
-                reaction = str(v.get("reaction") or "").strip()
-                badge = f"已读不回（贴表情：{reaction}）" if reaction else "已读不回"
+                badge = "已读不回"
             else:
                 badge = f"再等{wait:.0f}秒"
             lines.append(f"{i}. {badge}")

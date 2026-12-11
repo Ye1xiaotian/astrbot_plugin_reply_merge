@@ -4,7 +4,7 @@
 
 # 思维链式消息防抖（astrbot_plugin_reply_merge）
 
-**模拟和真人对话：有延迟，有内心思考，会耍脾气。**
+**模拟和真人对话：有延迟，有内心思考，会耍脾气**
 
 [![Version](https://img.shields.io/badge/version-1.6.2-7c3aed?style=flat-square)](https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/blob/main/metadata.yaml)
 [![AstrBot](https://img.shields.io/badge/AstrBot-v4.x%20(含4.30)-2563eb?style=flat-square)](https://github.com/AstrBotDevs/AstrBot)

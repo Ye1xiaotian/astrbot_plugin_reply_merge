@@ -1454,18 +1454,16 @@ async def test_group_ambient_interjections(m) -> None:
 
 
 async def test_ignore_verdict_and_guards(m) -> None:
-    """Verify optional ignore verdict, min_wait guard, earlier guard, and QQ react."""
-    v = m.parse_verdict("就回了个嗯，不打扰他了\n<<ignore 赞>>", True, 7.0)
+    """Verify optional ignore verdict, min_wait guard, and earlier guard."""
+    v = m.parse_verdict("就回了个嗯，不打扰他了\n<<ignore>>", True, 7.0)
     assert v is not None and v[4] == "ignore", v
-    assert m.parse_ignore_reaction("就回了个嗯\n<<ignore 赞>>") == "赞"
-    assert m.parse_ignore_reaction("算了\n<<ignore>>") == ""
 
     # 1. allow_ignore="off" downgrades ignore to reply.
     provider_ignore = FakeProvider(
         callback=lambda _i, _k: asyncio.sleep(
             0,
             result=types.SimpleNamespace(
-                completion_text="纯水话 <<ignore 赞>>"
+                completion_text="纯水话 <<ignore>>"
             ),
         )
     )
@@ -1478,19 +1476,12 @@ async def test_ignore_verdict_and_guards(m) -> None:
     assert not ev_off.is_stopped()
     assert isinstance(ev_off.get_extra("_reply_merge_window"), m.MergeWindow)
 
-    # 2. allow_ignore="group" + ignore_react=True in QQ group: stops event,
-    # archives last_chain, does NOT park in orphaned, and calls set_msg_emoji_like.
-    api_calls = []
-
-    class FakeBot:
-        async def call_action(self, action, **kwargs):
-            api_calls.append((action, kwargs))
-
+    # 2. allow_ignore="group" in group chat: stops event,
+    # archives last_chain, and does NOT park in orphaned.
     plugin_grp = m.ReplyMergePlugin(
         FakeContext(provider=provider_ignore),
         {
             "allow_ignore": "group",
-            "ignore_react": True,
             "min_wait": 0.01,
             "max_wait": 0.02,
             "think_context": False,
@@ -1499,19 +1490,12 @@ async def test_ignore_verdict_and_guards(m) -> None:
     ev_grp = FakeEvent(
         umo="aiocqhttp:GroupMessage:7", sender="u1", private=False, text="嗯", order=2
     )
-    ev_grp.get_platform_name = lambda: "aiocqhttp"
-    ev_grp.message_obj.message_id = "12345"
-    ev_grp.bot = FakeBot()
     await plugin_grp.hold_window(ev_grp)
     key_grp = m.merge_key(ev_grp)
     assert ev_grp.is_stopped(), "ignored window must stop event"
     assert key_grp not in plugin_grp.orphaned, "ignored window must not be orphaned"
     assert key_grp in plugin_grp.last_chain
     assert plugin_grp.last_chain[key_grp]["thoughts"][-1]["action"] == "ignore"
-    assert plugin_grp.last_chain[key_grp]["thoughts"][-1]["reaction"] == "赞"
-    assert api_calls == [
-        ("set_msg_emoji_like", {"message_id": 12345, "emoji_id": "76"})
-    ], api_calls
 
     # 3. Private chat with allow_ignore="group" does NOT ignore.
     ev_priv = FakeEvent(
@@ -1815,7 +1799,7 @@ async def test_webui_api_and_legacy_fallback(m) -> None:
     ev2.get_session_id = lambda: "22"
     w2 = m.MergeWindow(0, 3, first_message="哈哈", leader_order=(2.0, 0, 3))
     w2.close_reason = "ignore"
-    w2.thoughts.append(m.Verdict([], "", [], "ignore", 0, "纯笑一声就别硬接了", "笑"))
+    w2.thoughts.append(m.Verdict([], "", [], "ignore", 0, "纯笑一声就别硬接了"))
     w2.waits.append(5.0)
     plugin._archive_chain(m.merge_key(ev2), w2, event=ev2)
 
@@ -1827,7 +1811,7 @@ async def test_webui_api_and_legacy_fallback(m) -> None:
     assert len(sess["sessions"]) == 2
 
     only_ignore = plugin.api_records(action="ignore")
-    assert only_ignore["total"] == 1 and only_ignore["records"][0]["thoughts"][0]["reaction"] == "笑"
+    assert only_ignore["total"] == 1 and only_ignore["records"][0]["final_action"] == "ignore"
 
     searched = plugin.api_records(query="吃饭")
     assert searched["total"] == 1 and searched["records"][0]["session_key"] == m.merge_key(ev1)

@@ -119,12 +119,6 @@
         "options": ["off", "group", "both"],
         "default": "off"
     },
-    "ignore_react": {
-        "description": "已读不回时贴 QQ 表情（仅 aiocqhttp）",
-        "hint": "配合 allow_ignore 使用：选择已读不回且在 QQ（aiocqhttp/NapCat）群聊时，顺手给最后一条消息贴一个贴合情绪的系统表情。其他平台或服务端不支持时自动静默跳过。",
-        "type": "bool",
-        "default": false
-    },
     "thought_cmd_trigger": {
         "description": "查看思维链的自定义触发词",
         "hint": "在聊天里查看最近一轮内心思考的指令触发词（支持多个，用英文逗号分隔，默认「思维链,thoughts,思考链」）。留空则关闭聊天指令，仅通过 AstrBot 网页端「内心剧场」查看。",

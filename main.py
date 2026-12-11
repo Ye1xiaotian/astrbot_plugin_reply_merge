@@ -130,15 +130,6 @@ THINK_SYSTEM_PROMPT_HUMAN = (
 _DECISION_MARKER = re.compile(
     r"<<\s*(reply|wait|ignore)(?:\s+([^\s>]{1,12}))?\s*>>", re.IGNORECASE
 )
-# Verified QQ (aiocqhttp / NapCat) system face IDs for optional ignore reactions.
-IGNORE_EMOJI_MAP: dict[str, str] = {
-    "赞": "76",
-    "心": "66",
-    "OK": "124",
-    "ok": "124",
-    "笑": "182",
-    "狗头": "179",
-}
 # Bounds for read-only group ambient interjections recorded while a window waits.
 AMBIENT_LIMIT = 8
 AMBIENT_CHARS = 120
@@ -270,7 +261,6 @@ class Verdict:
     action: str
     wait: float
     thought: str = ""
-    reaction: str = ""
 
 
 def format_thought(verdict: Verdict) -> str:
@@ -330,28 +320,6 @@ def format_thought_trajectory(
     if len(recent) == 1:
         return recent[0]
     return "\n".join(text if i == 0 else f"→ {text}" for i, text in enumerate(recent))
-
-
-def parse_ignore_reaction(raw: str) -> str:
-    """Extract an optional curated reaction tag from an ignore verdict."""
-    matches = list(_DECISION_MARKER.finditer(raw))
-    if matches:
-        marker = matches[-1]
-        if marker.group(1).lower() == "ignore":
-            tag = (marker.group(2) or "").strip()
-            if tag in IGNORE_EMOJI_MAP:
-                return "OK" if tag.lower() == "ok" else tag
-    start, end = raw.find("{"), raw.rfind("}")
-    if 0 <= start < end:
-        try:
-            loaded = json.loads(raw[start : end + 1])
-        except (ValueError, TypeError):
-            loaded = None
-        if isinstance(loaded, dict):
-            tag = str(loaded.get("reaction") or "").strip()
-            if tag in IGNORE_EMOJI_MAP:
-                return "OK" if tag.lower() == "ok" else tag
-    return ""
 
 
 _WRAPPER_PAIRS = (("(", ")"), ("（", "）"), ("[", "]"), ("【", "】"), ("*", "*"))
@@ -1783,7 +1751,6 @@ class ReplyMergePlugin(Star):
                 "thought": v.thought,
                 "action": v.action,
                 "wait": w,
-                "reaction": v.reaction,
             }
             for v, w in zip(window.thoughts, window.waits)
         ]
@@ -1915,40 +1882,6 @@ class ReplyMergePlugin(Star):
             return f"[当前时间：{clock}，{gap_desc}（仅作背景参考，不必刻意提时间）]"
         return f"[当前时间：{clock}（仅作背景参考，不必刻意提时间）]"
 
-    async def _react_on_ignore(
-        self, event: AstrMessageEvent, window: MergeWindow, verdict: Verdict
-    ) -> None:
-        """Optionally attach a QQ emoji reaction on aiocqhttp when ignoring."""
-        if not self.config.get("ignore_react", False):
-            return
-        emoji_id = IGNORE_EMOJI_MAP.get(verdict.reaction or "")
-        if not emoji_id:
-            return
-        try:
-            if event.get_platform_name() != "aiocqhttp":
-                return
-            bot = getattr(event, "bot", None)
-            call_action = getattr(bot, "call_action", None)
-            msg_id = str(
-                window.last_message_id
-                or getattr(event.message_obj, "message_id", "")
-                or ""
-            ).strip()
-            if not callable(call_action) or not msg_id.isdigit():
-                return
-            await asyncio.wait_for(
-                call_action(
-                    "set_msg_emoji_like",
-                    message_id=int(msg_id),
-                    emoji_id=emoji_id,
-                ),
-                timeout=5.0,
-            )
-        except asyncio.CancelledError:
-            raise
-        except Exception as e:
-            logger.warning(f"[merge] ignore emoji reaction skipped: {e}")
-
     def _get_runner_config(self, event: AstrMessageEvent) -> dict:
         """Read runner selection and options from either host config schema."""
         config = self.context.get_config(umo=event.unified_msg_origin) or {}
@@ -2073,20 +2006,13 @@ class ReplyMergePlugin(Star):
             != "structured"
         )
         ignore_allowed = self._ignore_allowed(event, window)
-        ignore_react = bool(self.config.get("ignore_react", False))
         if human_voice:
             base_prompt = THINK_SYSTEM_PROMPT_HUMAN
             if ignore_allowed:
-                react_hint = (
-                    "；若想顺手贴个表情收尾，可写成 <<ignore 赞>>、<<ignore 心>>、"
-                    "<<ignore OK>>、<<ignore 笑>> 或 <<ignore 狗头>>"
-                    if ignore_react
-                    else ""
-                )
                 base_prompt += (
                     "\n补充（极度克制使用）：只有当对方纯水话、或只是随口敷衍/收尾"
                     "（如“嗯”“好”“哈哈”或纯结束语表情包）且完全不需要接话时，"
-                    f"才给 <<ignore>> 表示已读不回{react_hint}；"
+                    "才给 <<ignore>> 表示已读不回；"
                     "只要对方在提问、分享、倾诉或期待回应，一律不能给 ignore。"
                 )
             if style_context:
@@ -2390,16 +2316,14 @@ class ReplyMergePlugin(Star):
             logger.warning(f"[merge] unparsable thought verdict: {raw[:200]}")
             return None
         thought, points, summary, questions, action, wait = parsed
-        reaction = parse_ignore_reaction(raw) if action == "ignore" else ""
         if action == "ignore" and not ignore_allowed:
             action = "reply"
-            reaction = ""
         # Only mark these pictures and messages as seen once the pass actually
         # produced a verdict: a failed pass retries them instead of silently
         # losing them from the rest of the chain.
         window.think_images_seen.update(think_images)
         window.think_messages_seen.update(pass_orders)
-        return Verdict(points, summary, questions, action, wait, thought, reaction)
+        return Verdict(points, summary, questions, action, wait, thought)
 
     @filter.event_message_type(filter.EventMessageType.ALL)
     async def collect_followup(self, event: AstrMessageEvent) -> None:
@@ -2603,7 +2527,6 @@ class ReplyMergePlugin(Star):
         if ignore_verdict is not None:
             window.close_reason = "ignore"
             self._archive_chain(key, window, event=event)
-            await self._react_on_ignore(event, window, ignore_verdict)
             logger.info(f"[merge] read without replying ({key})")
             event.stop_event()
             return
@@ -2919,8 +2842,7 @@ class ReplyMergePlugin(Star):
             ignore_verdict = self._should_ignore(event, window)
             if ignore_verdict is not None:
                 window.close_reason = "ignore"
-                self._archive_chain(key, window)
-                await self._react_on_ignore(event, window, ignore_verdict)
+                self._archive_chain(key, window, event=event)
                 logger.info(f"[merge] read without replying ({key})")
                 event.stop_event()
                 return
@@ -3249,8 +3171,7 @@ class ReplyMergePlugin(Star):
             if action == "reply":
                 badge = "可以回了"
             elif action == "ignore":
-                reaction = str(v.get("reaction") or "").strip()
-                badge = f"已读不回（贴表情：{reaction}）" if reaction else "已读不回"
+                badge = "已读不回"
             else:
                 badge = f"再等{wait:.0f}秒"
             lines.append(f"{i}. {badge}")

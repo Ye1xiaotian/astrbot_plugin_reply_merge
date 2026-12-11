@@ -3,1203 +3,811 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>内心剧场 · INNER THEATER</title>
+  <title>内心剧场</title>
   <script src="/api/plugin/page/bridge-sdk.js"></script>
   <style>
-    /* =====================================================================
-       SHARED TOKENS & RESET
-       ===================================================================== */
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
 
     html, body {
       margin: 0;
       padding: 0;
       height: 100%;
-      font-size: 14px;
-      line-height: 1.55;
+      overflow: hidden;
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
       text-rendering: optimizeLegibility;
     }
 
     :root {
-      --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
-      --sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
       --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+      --mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+
+      /* Locked architectural geometry (never changes across styles) */
+      --topbar-h: 56px;
+      --indexbar-h: 46px;
+      --gallery-w: 700px;
+      --radius: 10px;
+      --radius-pill: 999px;
     }
 
     /* =====================================================================
-       STYLE A: SWISS EDITORIAL × TEENAGE ENGINEERING (DEFAULT: data-style="te")
+       SKIN A (DEFAULT): SERENE DEEP SEA × WARM GLOW (data-style="serene")
+       ===================================================================== */
+    html[data-style="serene"] {
+      --bg: #0b0f15;
+      --bg-layer: radial-gradient(760px 440px at 50% -12%, rgba(223, 192, 147, 0.075), transparent 70%),
+                  radial-gradient(620px 380px at 85% 24%, rgba(108, 138, 172, 0.045), transparent 72%);
+      --bar-bg: rgba(11, 15, 21, 0.86);
+      --surface: rgba(16, 22, 30, 0.64);
+      --surface-hover: rgba(22, 29, 40, 0.78);
+      --surface-solid: #121821;
+      --border: rgba(223, 192, 147, 0.09);
+      --border-strong: rgba(223, 192, 147, 0.24);
+      --line-faint: rgba(223, 192, 147, 0.06);
+      --text: #ebe6de;
+      --text-outer: #adb9c7;
+      --text-2: #8d9bab;
+      --text-3: #5b6878;
+      --accent: #dfc093;
+      --accent-bright: #edd6b2;
+      --accent-soft: rgba(223, 192, 147, 0.12);
+      --accent-faint: rgba(223, 192, 147, 0.05);
+      --mist: #8da5bf;
+      --mist-soft: rgba(141, 165, 191, 0.12);
+      --danger: #d98282;
+      --danger-soft: rgba(217, 130, 130, 0.12);
+      --live: #9dc4b1;
+      --prose-font: var(--serif);
+      --prose-size: 15.5px;
+      --prose-lh: 1.96;
+      --prose-ls: 0.025em;
+      --lens-bg: radial-gradient(480px 300px at 32% 18%, rgba(223, 192, 147, 0.16), transparent 74%), #171410;
+      --lens-text: #f0e9dd;
+      --lens-sub: #c6ab81;
+      --lens-ring: rgba(237, 214, 178, 0.52);
+      --lens-glow: 0 0 46px rgba(223, 192, 147, 0.24), inset 0 0 34px rgba(223, 192, 147, 0.11);
+      --toast-bg: rgba(22, 28, 38, 0.94);
+      --toast-fg: #edd6b2;
+      --toast-border: rgba(223, 192, 147, 0.3);
+      --grid-opacity: 0;
+      --grain-opacity: 0.018;
+      --crosshair-opacity: 0;
+      --scene-radius: 14px;
+      --ctrl-radius: 999px;
+    }
+
+    /* =====================================================================
+       SKIN B (TOGGLEABLE): SWISS EDITORIAL × TEENAGE ENGINEERING (data-style="te")
        ===================================================================== */
     html[data-style="te"] {
       --bg: #050505;
+      --bg-layer: none;
+      --bar-bg: rgba(5, 5, 5, 0.92);
       --surface: #0a0a0a;
-      --surface-2: #101010;
-      --surface-hover: #151515;
-      --grid-line: rgba(255, 255, 255, 0.048);
-      --border: rgba(255, 255, 255, 0.12);
-      --border-strong: rgba(255, 255, 255, 0.28);
+      --surface-hover: #0f0f0f;
+      --surface-solid: #0d0d0d;
+      --border: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(255, 255, 255, 0.26);
+      --line-faint: rgba(255, 255, 255, 0.07);
       --text: #f3f3f1;
-      --text-2: #a0a09c;
-      --text-3: #646460;
-      --volt: #d4ff00;
-      --volt-ink: #050505;
-      --volt-muted: rgba(5, 5, 5, 0.62);
-      --volt-border: rgba(5, 5, 5, 0.22);
-      --orange: #ff5500;
-      --red: #ff3b30;
+      --text-outer: #c4c4bf;
+      --text-2: #989892;
+      --text-3: #63635e;
+      --accent: #d4ff00;
+      --accent-bright: #d4ff00;
+      --accent-soft: rgba(212, 255, 0, 0.13);
+      --accent-faint: rgba(212, 255, 0, 0.06);
+      --mist: #ff6b2c;
+      --mist-soft: rgba(255, 107, 44, 0.14);
+      --danger: #ff453a;
+      --danger-soft: rgba(255, 69, 58, 0.14);
       --live: #d4ff00;
+      --prose-font: var(--sans);
+      --prose-size: 15px;
+      --prose-lh: 1.84;
+      --prose-ls: 0.005em;
+      --lens-bg: #d4ff00;
+      --lens-text: #050505;
+      --lens-sub: rgba(5, 5, 5, 0.62);
+      --lens-ring: rgba(5, 5, 5, 0.72);
+      --lens-glow: 0 0 0 1px rgba(212, 255, 0, 0.55), 0 18px 46px rgba(0, 0, 0, 0.65);
+      --toast-bg: #d4ff00;
+      --toast-fg: #050505;
+      --toast-border: #d4ff00;
+      --grid-opacity: 1;
+      --grain-opacity: 0.04;
+      --crosshair-opacity: 1;
+      --scene-radius: 2px;
+      --ctrl-radius: 2px;
     }
 
-    html[data-style="te"] body {
-      background-color: var(--bg);
+    body {
+      background: var(--bg);
       color: var(--text);
       font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.6;
+      transition: background-color 0.35s ease, color 0.35s ease;
     }
 
-    /* 1px Swiss Architectural Grid */
-    html[data-style="te"] body::before {
+    /* Ambient glow / Swiss 1px architectural grid (zero layout shift) */
+    body::before {
       content: "";
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 0;
-      background-image:
-        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-      background-size: 48px 48px;
+      background: var(--bg-layer);
     }
 
-    /* Film Grain Noise Overlay */
-    html[data-style="te"] body::after {
-      content: "";
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: var(--grid-opacity);
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.032) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
+      background-size: 40px 40px;
+      transition: opacity 0.35s ease;
+    }
+
+    .grain-overlay {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 90;
-      opacity: 0.04;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      opacity: var(--grain-opacity);
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 180px 180px;
     }
 
+    /* =====================================================================
+       LOCKED ARCHITECTURAL SHELL
+       ===================================================================== */
     .app {
       position: relative;
       z-index: 1;
+      height: 100%;
       display: flex;
       flex-direction: column;
-      height: 100vh;
-      overflow: hidden;
     }
 
-    /* ---------- TE TOPBAR ---------- */
-    html[data-style="te"] .topbar {
-      display: flex;
-      align-items: stretch;
-      justify-content: space-between;
-      gap: 0;
-      background: rgba(5, 5, 5, 0.92);
-      border-bottom: 1px solid var(--border);
+    /* Top bar: fixed 56px height, fixed slot positions */
+    .topbar {
+      height: var(--topbar-h);
       flex-shrink: 0;
-      min-height: 60px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 0 28px;
+      background: var(--bar-bg);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
     }
 
-    html[data-style="te"] .brand {
+    .brand {
       display: flex;
       align-items: center;
-      gap: 14px;
-      padding: 10px 20px;
-      border-right: 1px solid var(--border);
+      gap: 12px;
       min-width: 0;
     }
 
-    html[data-style="te"] .brand-mark {
-      width: 32px;
-      height: 32px;
-      background: var(--volt);
-      color: var(--volt-ink);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: var(--mono);
-      font-weight: 800;
-      font-size: 13px;
-      letter-spacing: -0.04em;
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
       flex-shrink: 0;
+      transition: background-color 0.35s ease, box-shadow 0.35s ease;
     }
 
-    html[data-style="te"] .brand-title-row {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
+    .brand-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--text);
+      white-space: nowrap;
     }
 
-    html[data-style="te"] .brand-title {
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: -0.045em;
-      line-height: 1;
-      text-transform: uppercase;
-    }
-
-    html[data-style="te"] .brand-code {
-      font-family: var(--mono);
-      font-size: 10px;
-      color: var(--text-3);
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-    }
-
-    html[data-style="te"] .brand-sub {
-      font-family: var(--mono);
-      font-size: 10.5px;
+    .brand-sub {
+      font-size: 11px;
       color: var(--text-3);
       letter-spacing: 0.06em;
-      margin-top: 3px;
-      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    html[data-style="te"] .metrics {
-      display: flex;
-      align-items: stretch;
-      flex: 1;
-    }
-
-    html[data-style="te"] .metric {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: 6px 18px;
-      border-right: 1px solid var(--border);
-      font-family: var(--mono);
-      font-size: 10px;
-      color: var(--text-3);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    html[data-style="te"] .metric-val {
-      font-family: var(--mono);
-      font-size: 16px;
-      font-weight: 700;
-      color: var(--text);
-      letter-spacing: -0.02em;
-      font-variant-numeric: tabular-nums;
-      line-height: 1.2;
-    }
-
-    html[data-style="te"] .metric-sep { display: none; }
-
-    html[data-style="te"] .actions {
+    /* Center quiet metrics */
+    .metrics {
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 0 16px;
-      flex-shrink: 0;
+      justify-content: center;
+      gap: 20px;
+      font-size: 11.5px;
+      color: var(--text-3);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
-    html[data-style="te"] .btn {
-      appearance: none;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text-2);
-      height: 30px;
-      padding: 0 10px;
-      border-radius: 2px;
+    .metric {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .metric-val {
       font-family: var(--mono);
-      font-size: 11px;
+      font-size: 12.5px;
       font-weight: 600;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
+      color: var(--accent-bright);
+    }
+
+    .metric-sep {
+      width: 1px;
+      height: 10px;
+      background: var(--border-strong);
+    }
+
+    /* Right fixed-slot controls (zero width shift across styles) */
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      height: 30px;
+      padding: 0 11px;
+      border: 1px solid var(--border);
+      border-radius: var(--ctrl-radius);
+      background: transparent;
+      color: var(--text-2);
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
-      transition: background 0.14s, border-color 0.14s, color 0.14s, transform 0.12s;
+      white-space: nowrap;
+      transition: background-color 0.22s, border-color 0.22s, color 0.22s, border-radius 0.28s, box-shadow 0.22s;
     }
 
-    html[data-style="te"] .btn:hover {
+    .btn:hover {
       background: var(--surface-hover);
       border-color: var(--border-strong);
       color: var(--text);
     }
 
-    html[data-style="te"] .btn:active { transform: translateY(1px); }
-    html[data-style="te"] .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn:active { opacity: 0.82; }
 
-    html[data-style="te"] .btn-volt.is-on,
-    html[data-style="te"] .btn-style {
-      border-color: var(--volt);
-      color: var(--volt);
+    .btn-slot-style { width: 88px; border-color: var(--border-strong); color: var(--accent-bright); background: var(--accent-faint); }
+    .btn-slot-lens  { width: 88px; }
+    .btn-slot-lens.is-on {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-bright);
+    }
+    .btn-slot-live  { width: 66px; }
+    .btn-slot-icon  { width: 30px; padding: 0; }
+    .btn-slot-clear { width: 52px; }
+    .btn-slot-clear:hover {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+      color: var(--danger);
     }
 
-    html[data-style="te"] .btn-volt.is-on {
-      background: var(--volt);
-      color: var(--volt-ink);
-    }
-
-    html[data-style="te"] .btn-live.is-on {
-      border-color: var(--border-strong);
-      color: var(--text);
-    }
-
-    html[data-style="te"] .btn-danger:hover {
-      border-color: var(--red);
-      color: var(--red);
-      background: rgba(255, 59, 48, 0.1);
-    }
-
-    html[data-style="te"] .live-dot {
-      width: 6px;
-      height: 6px;
+    .live-dot {
+      width: 5.5px;
+      height: 5.5px;
       border-radius: 50%;
       background: var(--text-3);
+      flex-shrink: 0;
     }
 
-    html[data-style="te"] .btn-live.is-on .live-dot {
-      background: var(--volt);
-      box-shadow: 0 0 8px var(--volt);
-      animation: te-blink 1.8s steps(2, start) infinite;
+    .btn-slot-live.is-on .live-dot {
+      background: var(--live);
+      box-shadow: 0 0 8px var(--live);
+      animation: breathe 3.4s ease-in-out infinite;
     }
 
-    @keyframes te-blink {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.25; }
+    @keyframes breathe {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
     }
 
-    /* ---------- TE LAYOUT & SIDEBAR ---------- */
-    .layout {
-      display: grid;
-      grid-template-columns: 300px minmax(0, 1fr);
-      flex: 1;
-      min-height: 0;
-    }
-
-    html[data-style="te"] .sidebar {
-      border-right: 1px solid var(--border);
-      background: rgba(8, 8, 8, 0.9);
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-    }
-
-    html[data-style="te"] .sidebar-head {
-      padding: 12px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .search-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
-    .search-icon {
-      position: absolute;
-      left: 10px;
-      color: var(--text-3);
-      pointer-events: none;
-    }
-
-    html[data-style="te"] .search-input {
-      width: 100%;
-      height: 32px;
-      padding: 0 10px 0 30px;
-      border-radius: 2px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--mono);
-      font-size: 12px;
-      outline: none;
-      transition: border-color 0.15s;
-    }
-
-    html[data-style="te"] .search-input::placeholder { color: var(--text-3); }
-    html[data-style="te"] .search-input:focus { border-color: var(--volt); }
-
-    html[data-style="te"] .filter-tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      border: 1px solid var(--border);
-    }
-
-    html[data-style="te"] .tab {
-      border: none;
-      border-right: 1px solid var(--border);
-      background: transparent;
-      color: var(--text-3);
-      padding: 5px 4px;
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.14s, color 0.14s;
-    }
-
-    html[data-style="te"] .tab:last-child { border-right: none; }
-    html[data-style="te"] .tab:hover { color: var(--text); background: var(--surface-hover); }
-    html[data-style="te"] .tab.active {
-      background: var(--volt);
-      color: var(--volt-ink);
-    }
-
-    html[data-style="te"] .session-list {
-      flex: 1;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-    }
-
-    html[data-style="te"] .session-item {
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 11px 14px;
-      border-bottom: 1px solid var(--border);
-      cursor: pointer;
-      transition: background 0.14s;
-    }
-
-    html[data-style="te"] .session-item:hover { background: var(--surface-hover); }
-    html[data-style="te"] .session-item.active {
-      background: rgba(212, 255, 0, 0.08);
-    }
-
-    html[data-style="te"] .session-item.active::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: 3px;
-      background: var(--volt);
-    }
-
-    html[data-style="te"] .avatar {
-      width: 28px;
-      height: 28px;
-      border: 1px solid var(--border-strong);
+    /* Floating Index Bar (replaces IM contact sidebar) */
+    .index-bar {
+      height: var(--indexbar-h);
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--line-faint);
+      background: var(--bar-bg);
+      backdrop-filter: blur(14px);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 700;
-      flex-shrink: 0;
-      color: var(--text);
-      background: var(--bg);
+      padding: 0 28px;
+      transition: background-color 0.35s ease, border-color 0.35s ease;
     }
 
-    html[data-style="te"] .session-item.active .avatar {
-      background: var(--volt);
-      border-color: var(--volt);
-      color: var(--volt-ink);
-    }
-
-    .session-content { flex: 1; min-width: 0; }
-    .session-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-
-    html[data-style="te"] .session-name {
-      font-weight: 700;
-      font-size: 13px;
-      letter-spacing: -0.01em;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    html[data-style="te"] .session-time {
-      font-family: var(--mono);
-      font-size: 10.5px;
-      color: var(--text-3);
-      flex-shrink: 0;
-    }
-
-    html[data-style="te"] .session-preview {
-      margin-top: 2px;
-      font-size: 12px;
-      color: var(--text-2);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    /* ---------- TE MAIN CANVAS ---------- */
-    .main {
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-      overflow: hidden;
-    }
-
-    html[data-style="te"] .main-head {
+    .index-inner {
+      width: 100%;
+      max-width: var(--gallery-w);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 24px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(5, 5, 5, 0.85);
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--text-3);
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      flex-shrink: 0;
+      gap: 14px;
     }
 
-    html[data-style="te"] .scope-title {
-      color: var(--text);
-      font-weight: 700;
-      font-size: 12px;
-    }
-
-    html[data-style="te"] .xray-legend {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    html[data-style="te"] .legend-chip {
-      padding: 2px 7px;
-      background: var(--volt);
-      color: var(--volt-ink);
-      font-weight: 700;
-      font-size: 10px;
-    }
-
-    .records-scroll {
-      flex: 1;
-      overflow-y: auto;
-      padding: 24px;
-    }
-
-    html[data-style="te"] .records {
-      max-width: 920px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-
-    /* ---------- TE OPTICAL X-RAY CARD ---------- */
-    html[data-style="te"] .te-card {
-      position: relative;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      transition: border-color 0.2s;
-      overflow: hidden;
-    }
-
-    html[data-style="te"] .te-card:hover {
-      border-color: var(--border-strong);
-    }
-
-    html[data-style="te"] .te-card.is-locked {
-      border-color: var(--volt);
-    }
-
-    html[data-style="te"] .te-card.is-entering {
-      opacity: 0;
-      transform: translateY(10px);
-      animation: card-enter 0.42s var(--ease-out) forwards;
-      animation-delay: var(--enter-delay, 0ms);
-    }
-
-    html[data-style="te"] .te-card.is-fresh {
-      animation: card-enter 0.45s var(--ease-out) forwards, te-flash 1.4s var(--ease-out);
-    }
-
-    @keyframes te-flash {
-      0% { border-color: var(--volt); }
-      100% { border-color: var(--border); }
-    }
-
-    /* Card hardware header */
-    html[data-style="te"] .te-card-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 8px 16px;
-      border-bottom: 1px solid var(--border);
-      background: var(--bg);
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--text-3);
-      letter-spacing: 0.04em;
-    }
-
-    html[data-style="te"] .te-bar-left {
+    .index-left {
       display: flex;
       align-items: center;
       gap: 10px;
       min-width: 0;
     }
 
-    html[data-style="te"] .te-ch-tag {
-      padding: 1px 6px;
-      border: 1px solid var(--border-strong);
-      color: var(--text-2);
-      font-size: 10px;
-      font-weight: 700;
+    .session-select {
+      appearance: none;
+      height: 28px;
+      max-width: 210px;
+      padding: 0 26px 0 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--ctrl-radius);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 12px;
+      cursor: pointer;
+      outline: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238d9bab' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      transition: border-color 0.22s, border-radius 0.28s;
     }
 
-    html[data-style="te"] .te-session-name {
-      color: var(--text);
-      font-weight: 700;
+    .session-select:hover, .session-select:focus { border-color: var(--border-strong); }
+    .session-select option { background: var(--surface-solid); color: var(--text); }
+
+    .filter-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .tab {
+      appearance: none;
+      height: 26px;
+      padding: 0 9px;
+      border: 1px solid transparent;
+      border-radius: var(--ctrl-radius);
+      background: transparent;
+      color: var(--text-3);
       font-family: var(--sans);
-      font-size: 13px;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: color 0.2s, background-color 0.2s, border-color 0.2s, border-radius 0.28s;
+    }
+
+    .tab:hover { color: var(--text-2); }
+    .tab.active {
+      color: var(--accent-bright);
+      background: var(--accent-faint);
+      border-color: var(--border);
+    }
+
+    .search-box {
+      position: relative;
+      width: 196px;
+      flex-shrink: 0;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-3);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 28px;
+      padding: 0 4px 0 20px;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.22s;
+    }
+
+    .search-input::placeholder { color: var(--text-3); }
+    .search-input:focus { border-bottom-color: var(--accent); }
+
+    .banner-error {
+      margin: 12px auto 0;
+      width: calc(100% - 56px);
+      max-width: var(--gallery-w);
+      padding: 10px 14px;
+      border: 1px solid var(--danger);
+      border-radius: var(--scene-radius);
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 12px;
+      display: none;
+    }
+
+    /* =====================================================================
+       CENTERED EDITORIAL GALLERY (680-700px golden reading measure)
+       ===================================================================== */
+    .gallery-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 44px 28px 96px;
+      scroll-behavior: smooth;
+    }
+
+    .gallery {
+      width: 100%;
+      max-width: var(--gallery-w);
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 44px;
+    }
+
+    /* Scene Plate — identical geometry across Serene & TE */
+    .scene {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .scene.is-entering {
+      opacity: 0;
+      transform: translateY(8px);
+      animation: scene-enter 0.55s var(--ease-out) forwards;
+      animation-delay: var(--enter-delay, 0ms);
+    }
+
+    @keyframes scene-enter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .scene.is-fresh .scene-plate {
+      animation: scene-fresh 1.8s var(--ease-out);
+    }
+
+    @keyframes scene-fresh {
+      0% { border-color: var(--accent); box-shadow: 0 0 32px var(--accent-soft); }
+      100% { border-color: var(--border); box-shadow: none; }
+    }
+
+    .scene-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 4px;
+    }
+
+    .scene-id-group {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .scene-num {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      opacity: 0.85;
+      flex-shrink: 0;
+    }
+
+    .scene-session {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-2);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    html[data-style="te"] .te-bar-right {
-      display: flex;
+    .scene-meta {
+      display: inline-flex;
       align-items: center;
       gap: 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-3);
       flex-shrink: 0;
     }
 
-    html[data-style="te"] .te-lock-indicator {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 2px 7px;
-      border: 1px solid var(--border);
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--text-3);
-      cursor: pointer;
-      background: transparent;
-      font-family: var(--mono);
-      transition: all 0.16s;
+    .scene-badge {
+      padding: 1px 7px;
+      border-radius: var(--ctrl-radius);
+      font-family: var(--sans);
+      font-size: 10.5px;
+      letter-spacing: 0.03em;
     }
 
-    html[data-style="te"] .te-lock-indicator:hover {
-      border-color: var(--volt);
-      color: var(--volt);
-    }
+    .scene-badge.ignore { background: var(--mist-soft); color: var(--mist); }
+    .scene-badge.fallback { background: var(--danger-soft); color: var(--danger); }
 
-    html[data-style="te"] .te-card.is-locked .te-lock-indicator {
-      background: var(--volt);
-      border-color: var(--volt);
-      color: var(--volt-ink);
-    }
-
-    html[data-style="te"] .te-tag-ignore {
-      padding: 1px 6px;
-      border: 1px solid var(--orange);
-      color: var(--orange);
-      font-size: 10px;
-      font-weight: 700;
-    }
-
-    html[data-style="te"] .te-tag-fallback {
-      padding: 1px 6px;
-      border: 1px solid var(--red);
-      color: var(--red);
-      font-size: 10px;
-      font-weight: 700;
-    }
-
-    /* Interactive X-Ray Stage */
-    html[data-style="te"] .xray-stage {
+    .scene-plate {
       position: relative;
-      cursor: crosshair;
-      user-select: none;
-      min-height: 156px;
-      display: grid;
+      border: 1px solid var(--border);
+      border-radius: var(--scene-radius);
+      background: var(--surface);
+      overflow: hidden;
+      transition: border-color 0.35s ease, background-color 0.35s ease, border-radius 0.35s ease;
     }
 
-    html[data-style="te"] .te-card.is-locked .xray-stage {
-      cursor: pointer;
-      user-select: text;
-    }
+    .scene-plate:hover { border-color: var(--border-strong); }
 
-    html[data-style="te"] .xray-surface,
-    html[data-style="te"] .xray-inner {
-      grid-area: 1 / 1;
-      padding: 22px 24px 24px;
+    /* Open Quiet Reading Layout */
+    .scene-open-body {
+      padding: 26px 30px 28px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 14px;
+      gap: 24px;
     }
 
-    /* Surface layer: User's incoming words */
-    html[data-style="te"] .xray-surface {
-      background: var(--surface);
-      color: var(--text);
-    }
-
-    html[data-style="te"] .te-kicker {
+    .outer-voice {
+      padding-left: 16px;
+      border-left: 1.5px solid var(--border-strong);
       display: flex;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .outer-label {
       font-family: var(--mono);
       font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--text-3);
+      margin-bottom: 2px;
     }
 
-    html[data-style="te"] .te-msgs {
+    .outer-line {
+      color: var(--text-outer);
+      font-size: 13.5px;
+      line-height: 1.72;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .ambient-note {
+      margin-top: 6px;
+      font-size: 12px;
+      font-style: italic;
+      color: var(--text-3);
+      line-height: 1.65;
+    }
+
+    .hairline {
+      height: 1px;
+      background: linear-gradient(90deg, var(--border-strong), transparent 85%);
+      border: none;
+      margin: 0;
+    }
+
+    .monologue-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 20px;
     }
 
-    html[data-style="te"] .te-msg-line {
-      font-size: 17px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      line-height: 1.5;
+    .monologue-entry {
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr);
+      gap: 14px;
+      align-items: baseline;
+    }
+
+    .monologue-idx {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      opacity: 0.72;
+      user-select: none;
+    }
+
+    .monologue-body {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .monologue-prose {
+      font-family: var(--prose-font);
+      font-size: var(--prose-size);
+      line-height: var(--prose-lh);
+      letter-spacing: var(--prose-ls);
       color: var(--text);
       white-space: pre-wrap;
       word-break: break-word;
-      padding-left: 12px;
-      border-left: 2px solid var(--border-strong);
     }
 
-    html[data-style="te"] .te-surface-foot {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding-top: 10px;
-      border-top: 1px dashed var(--border);
+    .monologue-note {
       font-family: var(--mono);
       font-size: 10.5px;
       color: var(--text-3);
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
     }
 
-    html[data-style="te"] .te-hint-volt {
-      color: var(--volt);
-      font-weight: 700;
+    /* Optical Lens Stage (Shared by Serene Warm-Glow & TE X-Ray, zero layout jump) */
+    .lens-stage {
+      position: relative;
+      cursor: pointer;
+      min-height: 168px;
+      overflow: hidden;
     }
 
-    /* X-Ray Inner Layer: High-saturation Acid Volt #D4FF00 + Black ink */
-    html[data-style="te"] .xray-inner {
-      background: var(--volt);
-      color: var(--volt-ink);
-      clip-path: circle(0px at var(--lx, -200px) var(--ly, -200px));
-      will-change: clip-path;
-      pointer-events: none;
-    }
-
-    html[data-style="te"] .te-card.is-locked .xray-inner {
-      clip-path: circle(155% at var(--lx, 50%) var(--ly, 50%));
-      transition: clip-path 0.48s var(--ease-out);
-      pointer-events: auto;
-    }
-
-    html[data-style="te"] .te-card.is-unlocking .xray-inner {
-      transition: clip-path 0.34s var(--ease-out);
-    }
-
-    html[data-style="te"] .xray-inner .te-kicker {
-      color: var(--volt-muted);
-    }
-
-    html[data-style="te"] .te-thought-list {
+    .lens-surface {
+      padding: 26px 30px 24px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 18px;
     }
 
-    html[data-style="te"] .te-thought-item {
-      padding-left: 12px;
-      border-left: 2px solid var(--volt-ink);
-    }
-
-    html[data-style="te"] .te-thought-head {
+    .lens-foot {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 4px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line-faint);
       font-family: var(--mono);
       font-size: 10.5px;
-      font-weight: 700;
-      color: var(--volt-muted);
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
+      color: var(--text-3);
     }
 
-    html[data-style="te"] .te-thought-text {
-      font-size: 15.5px;
-      font-weight: 700;
-      letter-spacing: -0.015em;
-      line-height: 1.65;
-      color: var(--volt-ink);
-      white-space: pre-wrap;
-      word-break: break-word;
+    .lens-hint {
+      color: var(--accent);
+      opacity: 0.82;
     }
 
-    html[data-style="te"] .te-ambient {
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--volt-muted);
-      padding-top: 8px;
-      border-top: 1px dashed var(--volt-border);
-    }
-
-    html[data-style="te"] .te-copy-btn {
-      appearance: none;
-      border: 1px solid var(--volt-ink);
-      background: transparent;
-      color: var(--volt-ink);
-      padding: 1px 7px;
-      font-family: var(--mono);
-      font-size: 10px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: background 0.14s, color 0.14s;
-    }
-
-    html[data-style="te"] .te-copy-btn:hover {
-      background: var(--volt-ink);
-      color: var(--volt);
-    }
-
-    /* Optical Reticle Ring (follows mouse at 60fps damped) */
-    html[data-style="te"] .xray-lens {
+    .lens-inner {
       position: absolute;
-      top: 0;
-      left: 0;
-      width: 244px;
-      height: 244px;
-      margin: -122px 0 0 -122px;
-      border-radius: 50%;
-      border: 1.5px solid rgba(5, 5, 5, 0.85);
-      box-shadow:
-        0 0 0 1px rgba(212, 255, 0, 0.9),
-        inset 0 0 0 1px rgba(5, 5, 5, 0.25);
-      pointer-events: none;
-      opacity: 0;
-      transform: translate3d(-400px, -400px, 0) scale(0.86);
-      transition: opacity 0.2s var(--ease-out);
-      z-index: 6;
+      inset: 0;
+      padding: 26px 30px 28px;
+      background: var(--lens-bg);
+      color: var(--lens-text);
+      clip-path: circle(0px at var(--lx, -220px) var(--ly, -220px));
+      will-change: clip-path;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
     }
 
-    html[data-style="te"] .xray-lens.is-active {
+    .lens-inner .outer-label,
+    .lens-inner .monologue-idx,
+    .lens-inner .monologue-note {
+      color: var(--lens-sub);
       opacity: 1;
     }
 
-    /* Crosshair ticks inside the optical lens */
-    html[data-style="te"] .xray-lens::before,
-    html[data-style="te"] .xray-lens::after {
-      content: "";
-      position: absolute;
-      background: rgba(5, 5, 5, 0.45);
+    .lens-inner .monologue-prose {
+      color: var(--lens-text);
     }
 
-    html[data-style="te"] .xray-lens::before {
-      top: 50%;
-      left: 8px;
-      right: 8px;
-      height: 1px;
-      background: linear-gradient(90deg, rgba(5,5,5,0.7) 0 14px, transparent 14px calc(100% - 14px), rgba(5,5,5,0.7) calc(100% - 14px) 100%);
-    }
-
-    html[data-style="te"] .xray-lens::after {
-      left: 50%;
-      top: 8px;
-      bottom: 8px;
-      width: 1px;
-      background: linear-gradient(180deg, rgba(5,5,5,0.7) 0 14px, transparent 14px calc(100% - 14px), rgba(5,5,5,0.7) calc(100% - 14px) 100%);
-    }
-
-    html[data-style="te"] .lens-readout {
-      position: absolute;
-      bottom: -22px;
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 1px 6px;
-      background: var(--bg);
-      border: 1px solid var(--volt);
-      color: var(--volt);
-      font-family: var(--mono);
-      font-size: 9.5px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      white-space: nowrap;
-    }
-
-    /* =====================================================================
-       STYLE B: SERENE DEEP SEA × WARM GLOW (DEFAULT: data-style="serene")
-       ===================================================================== */
-    html[data-style="serene"] {
-      --bg: #0c1016;
-      --bg-glow-1: rgba(223, 192, 147, 0.065);
-      --bg-glow-2: rgba(114, 144, 178, 0.055);
-      --surface: rgba(17, 22, 30, 0.82);
-      --surface-solid: #121821;
-      --surface-2: rgba(255, 250, 242, 0.03);
-      --surface-hover: rgba(223, 192, 147, 0.055);
-      --border: rgba(223, 192, 147, 0.09);
-      --border-strong: rgba(223, 192, 147, 0.22);
-      --highlight: rgba(255, 246, 232, 0.045);
-      --text: #ece7df;
-      --text-2: #9aa7b8;
-      --text-3: #637082;
-      --warm: #dfc093;
-      --warm-bright: #ecd4ae;
-      --warm-soft: rgba(223, 192, 147, 0.12);
-      --warm-faint: rgba(223, 192, 147, 0.05);
-      --mist: #8fa6bf;
-      --mist-soft: rgba(143, 166, 191, 0.12);
-      --amber: #e2b878;
-      --amber-soft: rgba(226, 184, 120, 0.12);
-      --red: #d98282;
-      --red-soft: rgba(217, 130, 130, 0.12);
-      --live: #9fc5b2;
-      --shadow-card: 0 14px 36px -14px rgba(3, 6, 11, 0.62), inset 0 1px 0 var(--highlight);
-      --shadow-hover: 0 20px 48px -16px rgba(3, 6, 11, 0.72), 0 0 28px -12px rgba(223, 192, 147, 0.14);
-    }
-
-    html[data-style="serene"] body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--sans);
-    }
-
-    html[data-style="serene"] body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 0;
-      background:
-        radial-gradient(760px 420px at 18% -6%, var(--bg-glow-1), transparent 72%),
-        radial-gradient(640px 420px at 86% 12%, var(--bg-glow-2), transparent 74%),
-        radial-gradient(520px 320px at 52% 106%, rgba(223, 192, 147, 0.035), transparent 72%);
-    }
-
-    html[data-style="serene"] .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 15px 24px;
-      background: rgba(13, 18, 25, 0.82);
-      backdrop-filter: blur(20px);
-      border-bottom: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-
-    html[data-style="serene"] .brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
-    html[data-style="serene"] .brand-mark {
-      width: 34px; height: 34px; border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, rgba(236, 212, 174, 0.28), rgba(223, 192, 147, 0.06) 70%);
-      border: 1px solid rgba(223, 192, 147, 0.28);
-      box-shadow: 0 0 18px rgba(223, 192, 147, 0.14);
-      display: flex; align-items: center; justify-content: center;
-      color: var(--warm-bright); font-family: var(--mono); font-weight: 600; font-size: 11px; letter-spacing: 0.04em; flex-shrink: 0;
-    }
-    html[data-style="serene"] .brand-title-row { display: flex; align-items: baseline; gap: 10px; }
-    html[data-style="serene"] .brand-title { font-size: 16px; font-weight: 600; letter-spacing: 0.06em; color: var(--text); }
-    html[data-style="serene"] .brand-code { display: none; }
-    html[data-style="serene"] .brand-sub { font-size: 11.5px; color: var(--text-3); letter-spacing: 0.03em; margin-top: 2px; }
-    html[data-style="serene"] .metrics { display: flex; align-items: center; gap: 18px; font-size: 12px; color: var(--text-3); }
-    html[data-style="serene"] .metric { display: inline-flex; align-items: baseline; gap: 6px; }
-    html[data-style="serene"] .metric-val { font-size: 14px; font-weight: 600; color: var(--warm-bright); font-variant-numeric: tabular-nums; }
-    html[data-style="serene"] .metric-sep { width: 1px; height: 11px; background: var(--border); }
-    html[data-style="serene"] .actions { display: flex; align-items: center; gap: 8px; }
-    html[data-style="serene"] .btn {
-      appearance: none; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2);
-      height: 31px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 500;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-      transition: transform 0.2s var(--ease-out), background 0.24s, border-color 0.24s, color 0.24s, box-shadow 0.24s;
-    }
-    html[data-style="serene"] .btn:hover { background: var(--surface-hover); border-color: var(--border-strong); color: var(--text); }
-    html[data-style="serene"] .btn:active { transform: scale(0.97); }
-    html[data-style="serene"] .btn-style { border-color: rgba(223, 192, 147, 0.24); color: var(--warm); background: var(--warm-faint); }
-    html[data-style="serene"] .btn-lens.is-on {
-      border-color: rgba(223, 192, 147, 0.45);
-      background: var(--warm-soft);
-      color: var(--warm-bright);
-      box-shadow: 0 0 18px rgba(223, 192, 147, 0.16);
-    }
-    html[data-style="serene"] .btn-volt { display: none; }
-    html[data-style="serene"][data-serene-lens="on"] .btn-volt {
-      display: inline-flex;
-      border-color: rgba(223, 192, 147, 0.24);
-      color: var(--warm);
-      background: var(--warm-faint);
-    }
-    html[data-style="serene"][data-serene-lens="on"] .btn-volt.is-on {
-      border-color: rgba(223, 192, 147, 0.48);
-      background: var(--warm-soft);
-      color: var(--warm-bright);
-    }
-    html[data-style="te"] .btn-lens { display: none; }
-    html[data-style="serene"] .btn-danger:hover { border-color: rgba(217, 130, 130, 0.36); background: var(--red-soft); color: var(--red); }
-    html[data-style="serene"] .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); }
-    html[data-style="serene"] .btn-live.is-on .live-dot {
-      background: var(--live);
-      box-shadow: 0 0 8px rgba(159, 197, 178, 0.65);
-      animation: serene-breathe 3.4s ease-in-out infinite;
-    }
-
-    @keyframes serene-breathe {
-      0%, 100% { opacity: 0.45; transform: scale(0.92); }
-      50% { opacity: 1; transform: scale(1.12); }
-    }
-
-    html[data-style="serene"] .sidebar {
-      border-right: 1px solid var(--border);
-      background: rgba(14, 19, 26, 0.72);
-      backdrop-filter: blur(16px);
-      display: flex; flex-direction: column; min-height: 0;
-    }
-    html[data-style="serene"] .sidebar-head { padding: 14px 14px 12px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
-    html[data-style="serene"] .search-input {
-      width: 100%; height: 34px; padding: 0 12px 0 32px; border-radius: 10px;
-      border: 1px solid var(--border); background: rgba(255, 250, 242, 0.025); color: var(--text); font-size: 12.5px; outline: none;
-      transition: border-color 0.22s, background 0.22s;
-    }
-    html[data-style="serene"] .search-input::placeholder { color: var(--text-3); }
-    html[data-style="serene"] .search-input:focus { border-color: rgba(223, 192, 147, 0.38); background: rgba(223, 192, 147, 0.04); }
-    html[data-style="serene"] .filter-tabs { display: flex; gap: 6px; }
-    html[data-style="serene"] .tab {
-      border: 1px solid transparent; background: transparent; color: var(--text-3);
-      padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 500; cursor: pointer;
-      transition: background 0.2s, color 0.2s;
-    }
-    html[data-style="serene"] .tab:hover { color: var(--text-2); }
-    html[data-style="serene"] .tab.active { background: var(--warm-soft); color: var(--warm-bright); }
-    html[data-style="serene"] .session-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
-    html[data-style="serene"] .session-item {
-      position: relative; display: flex; align-items: center; gap: 11px; padding: 10px 12px;
-      border-radius: 12px; border: 1px solid transparent; cursor: pointer;
-      transition: background 0.22s, border-color 0.22s;
-    }
-    html[data-style="serene"] .session-item:hover { background: rgba(255, 250, 242, 0.032); }
-    html[data-style="serene"] .session-item.active { background: var(--warm-faint); border-color: rgba(223, 192, 147, 0.22); }
-    html[data-style="serene"] .avatar {
-      width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-      font-size: 12px; font-weight: 600; flex-shrink: 0; background: var(--surface-2); color: var(--text-2);
-      border: 1px solid var(--border);
-    }
-    html[data-style="serene"] .avatar-all { background: var(--warm-soft); color: var(--warm-bright); border-color: rgba(223, 192, 147, 0.25); font-size: 10.5px; font-family: var(--mono); }
-    html[data-style="serene"] .avatar-group { background: var(--mist-soft); color: var(--mist); border-color: rgba(143, 166, 191, 0.22); }
-    html[data-style="serene"] .avatar-private { background: var(--warm-faint); color: var(--warm); border-color: rgba(223, 192, 147, 0.2); }
-    html[data-style="serene"] .session-name { font-weight: 500; font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    html[data-style="serene"] .session-time { font-size: 11px; color: var(--text-3); flex-shrink: 0; font-variant-numeric: tabular-nums; }
-    html[data-style="serene"] .session-preview { margin-top: 2px; font-size: 11.5px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    html[data-style="serene"] .main-head {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 13px 28px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--text-3); flex-shrink: 0;
-    }
-    html[data-style="serene"] .scope-title { color: var(--text); font-weight: 500; font-size: 13.5px; letter-spacing: 0.02em; }
-    html[data-style="serene"] .xray-legend { display: none; align-items: center; gap: 8px; font-size: 11.5px; color: var(--text-3); }
-    html[data-style="serene"][data-serene-lens="on"] .xray-legend { display: inline-flex; }
-    html[data-style="serene"] .legend-chip {
-      padding: 2px 8px; border-radius: 999px; background: var(--warm-soft); color: var(--warm-bright);
-      border: 1px solid rgba(223, 192, 147, 0.24); font-size: 10.5px; letter-spacing: 0.04em;
-    }
-    html[data-style="serene"] .records-scroll { padding: 26px 28px 48px; }
-    html[data-style="serene"] .records { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
-
-    /* Serene card — Quiet Open Reading Mode */
-    .s-card {
-      background: linear-gradient(180deg, rgba(20, 27, 36, 0.92), rgba(15, 20, 28, 0.94));
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      box-shadow: var(--shadow-card);
-      overflow: hidden;
-      transition: transform 0.35s var(--ease-out), border-color 0.35s, box-shadow 0.35s;
-    }
-    .s-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-hover); }
-    .s-card.is-entering { opacity: 0; transform: translateY(10px); animation: serene-enter 0.55s var(--ease-out) forwards; animation-delay: var(--enter-delay, 0ms); }
-    .s-card.is-fresh { animation: serene-fresh 1.6s var(--ease-out); }
-    @keyframes serene-enter {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes serene-fresh {
-      0% { border-color: rgba(223, 192, 147, 0.55); box-shadow: 0 0 32px rgba(223, 192, 147, 0.2); }
-      100% { border-color: var(--border); box-shadow: var(--shadow-card); }
-    }
-    .s-head {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 13px 22px; border-bottom: 1px solid rgba(223, 192, 147, 0.065); gap: 12px;
-    }
-    .s-who { display: flex; align-items: center; gap: 9px; font-weight: 500; font-size: 13.5px; color: var(--text); min-width: 0; }
-    .s-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--warm); box-shadow: 0 0 10px rgba(223, 192, 147, 0.55); flex-shrink: 0; }
-    .s-dot.group { background: var(--mist); box-shadow: 0 0 10px rgba(143, 166, 191, 0.45); }
-    .s-meta { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; flex-shrink: 0; }
-    .s-body { padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 20px; }
-
-    .s-section-label {
-      display: flex; align-items: center; justify-content: space-between;
-      font-size: 11px; letter-spacing: 0.08em; color: var(--text-3); margin-bottom: 10px;
-    }
-    .s-quote-list { display: flex; flex-direction: column; gap: 7px; padding-left: 14px; border-left: 1.5px solid rgba(143, 166, 191, 0.28); }
-    .s-msg {
-      color: #c7d1dc; font-size: 13.5px; line-height: 1.72;
-      white-space: pre-wrap; word-break: break-word;
-    }
-    .s-ambient {
-      margin-top: 8px; padding: 8px 12px; border-radius: 10px;
-      background: rgba(143, 166, 191, 0.06); border: 1px solid rgba(143, 166, 191, 0.12);
-      font-size: 12px; color: var(--text-2); line-height: 1.6;
-    }
-
-    .s-thoughts { display: flex; flex-direction: column; gap: 12px; }
-    .s-step {
-      position: relative;
-      padding: 15px 18px 16px;
-      border-radius: 14px;
-      background: linear-gradient(155deg, rgba(223, 192, 147, 0.065), rgba(223, 192, 147, 0.02));
-      border: 1px solid rgba(223, 192, 147, 0.12);
-      transition: border-color 0.26s, background 0.26s;
-    }
-    .s-step:hover {
-      border-color: rgba(223, 192, 147, 0.25);
-      background: linear-gradient(155deg, rgba(223, 192, 147, 0.09), rgba(223, 192, 147, 0.028));
-    }
-    .s-step-top {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 8px; font-size: 11px; color: var(--warm); opacity: 0.85;
-    }
-    .s-step-left { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); letter-spacing: 0.04em; }
-    .s-prose {
-      color: var(--text); font-size: 14.2px; line-height: 1.88; letter-spacing: 0.015em;
-      white-space: pre-wrap; word-break: break-word;
-    }
-    .s-copy-btn {
-      appearance: none; border: 1px solid rgba(223, 192, 147, 0.18); background: transparent;
-      color: var(--text-3); border-radius: 999px; padding: 2px 9px; font-size: 11px; cursor: pointer;
-      opacity: 0.65; transition: opacity 0.2s, border-color 0.2s, color 0.2s, background 0.2s;
-    }
-    .s-step:hover .s-copy-btn { opacity: 1; }
-    .s-copy-btn:hover { border-color: rgba(223, 192, 147, 0.42); color: var(--warm-bright); background: var(--warm-faint); }
-    .s-tag { padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 500; }
-    .s-tag.ignore { background: var(--mist-soft); color: var(--mist); }
-    .s-tag.fallback { background: var(--red-soft); color: var(--red); }
-    .s-tag.wait { background: var(--amber-soft); color: var(--amber); }
-
-    /* Serene card — Warm-Glow Optical Lens Mode */
-    .s-lens-card .s-lock-btn {
-      appearance: none; border: 1px solid rgba(223, 192, 147, 0.2); background: var(--warm-faint);
-      color: var(--warm); border-radius: 999px; padding: 2px 10px; font-size: 11px; cursor: pointer;
-      transition: background 0.2s, border-color 0.2s, color 0.2s;
-    }
-    .s-lens-card.is-locked .s-lock-btn {
-      background: var(--warm-soft); border-color: rgba(223, 192, 147, 0.48); color: var(--warm-bright);
-    }
-    .s-lens-card .xray-stage {
-      position: relative;
-      cursor: pointer;
-      min-height: 158px;
-      overflow: hidden;
-    }
-    .s-lens-card .xray-surface {
-      padding: 20px 22px 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      background: transparent;
-    }
-    .s-lens-card .s-surface-foot {
-      display: flex; align-items: center; justify-content: space-between;
-      padding-top: 12px; border-top: 1px dashed rgba(223, 192, 147, 0.12);
-      font-size: 11.5px; color: var(--text-3);
-    }
-    .s-lens-card .s-warm-hint { color: var(--warm); opacity: 0.85; letter-spacing: 0.03em; }
-    .s-lens-card .xray-inner {
-      position: absolute;
-      inset: 0;
-      padding: 20px 22px 22px;
-      background: radial-gradient(520px 320px at 30% 20%, rgba(223, 192, 147, 0.16), transparent 72%), #171410;
-      color: var(--text);
-      clip-path: circle(0px at var(--lx, -200px) var(--ly, -200px));
-      will-change: clip-path;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      overflow-y: auto;
-    }
-    .s-lens-card.is-locked .xray-inner {
+    .scene-plate.is-locked .lens-inner {
       position: relative;
       clip-path: circle(150% at var(--lx, 50%) var(--ly, 50%));
       transition: clip-path 0.52s var(--ease-out);
-      border-top: 1px solid rgba(223, 192, 147, 0.18);
+      border-top: 1px solid var(--border);
     }
-    .s-lens-card.is-unlocking .xray-inner {
-      transition: clip-path 0.36s var(--ease-out);
+
+    .scene-plate.is-unlocking .lens-inner {
+      transition: clip-path 0.34s var(--ease-out);
     }
-    .s-lens-card .xray-lens {
+
+    /* Floating Optical Lens Ring */
+    .optical-lens {
       position: absolute;
       top: 0;
       left: 0;
-      width: 256px;
-      height: 256px;
-      margin-left: -128px;
-      margin-top: -128px;
+      width: 264px;
+      height: 264px;
+      margin-left: -132px;
+      margin-top: -132px;
       border-radius: 50%;
       pointer-events: none;
       opacity: 0;
-      border: 1px solid rgba(236, 212, 174, 0.5);
-      box-shadow:
-        0 0 0 1px rgba(12, 16, 22, 0.4),
-        0 0 42px rgba(223, 192, 147, 0.24),
-        inset 0 0 32px rgba(223, 192, 147, 0.12);
-      transition: opacity 0.26s ease;
+      border: 1px solid var(--lens-ring);
+      box-shadow: var(--lens-glow);
+      transition: opacity 0.24s ease;
       will-change: transform, opacity;
       z-index: 6;
     }
-    .s-lens-card .xray-lens.is-active { opacity: 1; }
-    .s-lens-card .lens-readout { display: none; }
 
-    /* Shared utilities */
-    @keyframes card-enter {
-      from { opacity: 0; transform: translateY(12px); }
-      to { opacity: 1; transform: translateY(0); }
+    .optical-lens.is-active { opacity: 1; }
+
+    /* Precision crosshair only visible in TE skin */
+    .optical-lens::before,
+    .optical-lens::after {
+      content: "";
+      position: absolute;
+      background: rgba(5, 5, 5, 0.36);
+      opacity: var(--crosshair-opacity);
+      transition: opacity 0.25s ease;
     }
 
-    .spin { animation: spin 0.75s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
+    .optical-lens::before { left: 50%; top: 14px; bottom: 14px; width: 1px; transform: translateX(-0.5px); }
+    .optical-lens::after  { top: 50%; left: 14px; right: 14px; height: 1px; transform: translateY(-0.5px); }
 
-    .banner-error {
-      margin: 12px 20px 0;
-      padding: 10px 14px;
-      border: 1px solid var(--red);
-      background: rgba(217, 130, 130, 0.12);
-      color: var(--red);
+    .lens-readout {
+      position: absolute;
+      left: 50%;
+      bottom: -24px;
+      transform: translateX(-50%);
+      padding: 2px 7px;
+      background: #050505;
+      color: #d4ff00;
+      border: 1px solid rgba(212, 255, 0, 0.5);
       font-family: var(--mono);
-      font-size: 12px;
-      border-radius: 10px;
-      display: none;
+      font-size: 9.5px;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+      opacity: var(--crosshair-opacity);
     }
 
+    /* Empty & Load More */
     .empty-state {
       text-align: center;
-      padding: 90px 20px;
+      padding: 120px 20px;
       color: var(--text-3);
     }
 
     .empty-state h3 {
-      margin: 0 0 8px;
+      margin: 0 0 10px;
+      font-family: var(--prose-font);
+      font-size: 17px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
       color: var(--text);
-      font-size: 16px;
-      font-weight: 600;
     }
 
     .empty-state p {
       margin: 0 auto;
-      max-width: 380px;
+      max-width: 360px;
       font-size: 13px;
+      line-height: 1.8;
     }
 
-    .load-more-wrap { display: flex; justify-content: center; padding-top: 8px; }
+    .load-more-wrap {
+      display: flex;
+      justify-content: center;
+      padding-top: 8px;
+    }
+
+    .spin { animation: spin 0.75s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     /* Modal & Toast */
     .modal-backdrop {
@@ -1214,64 +822,53 @@
       padding: 20px;
     }
     .modal-backdrop.open { display: flex; }
+
     .modal-card {
       width: 100%;
-      max-width: 380px;
-      background: #0e0e0e;
-      color: #f3f3f1;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      padding: 20px 22px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
-    }
-    html[data-style="serene"] .modal-card {
+      max-width: 370px;
       background: var(--surface-solid);
       color: var(--text);
-      border-radius: 18px;
-      border-color: var(--border-strong);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 36px rgba(223, 192, 147, 0.08);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--scene-radius);
+      padding: 22px 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
     }
+
     .modal-title { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
-    .modal-desc { margin: 0 0 18px; font-size: 13px; opacity: 0.78; }
+    .modal-desc { margin: 0 0 20px; font-size: 13px; color: var(--text-2); line-height: 1.7; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
     .toast {
       position: fixed;
-      bottom: 22px;
+      bottom: 24px;
       left: 50%;
-      transform: translateX(-50%) translateY(14px);
+      transform: translateX(-50%) translateY(12px);
       z-index: 80;
-      padding: 7px 14px;
-      background: #d4ff00;
-      color: #050505;
-      font-family: var(--mono);
-      font-size: 11.5px;
-      font-weight: 700;
+      padding: 7px 16px;
+      background: var(--toast-bg);
+      color: var(--toast-fg);
+      border: 1px solid var(--toast-border);
+      border-radius: var(--ctrl-radius);
+      font-size: 12px;
+      font-weight: 500;
       letter-spacing: 0.04em;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s, transform 0.22s var(--ease-out);
-    }
-    html[data-style="serene"] .toast {
-      background: rgba(24, 30, 40, 0.94);
-      color: var(--warm-bright);
-      border: 1px solid rgba(223, 192, 147, 0.3);
-      border-radius: 999px;
-      font-family: var(--sans);
-      font-weight: 500;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.22s, transform 0.24s var(--ease-out);
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
 
-    @media (max-width: 960px) {
-      html[data-style="te"] .metrics,
-      html[data-style="serene"] .metrics { display: none; }
-      .layout { grid-template-columns: 1fr; grid-template-rows: 220px minmax(0, 1fr); }
-      .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
-      .records-scroll { padding: 14px; }
+    @media (max-width: 860px) {
+      .topbar { grid-template-columns: auto 1fr; padding: 0 16px; }
+      .metrics, .brand-sub { display: none; }
+      .index-bar { padding: 0 16px; }
+      .search-box { width: 140px; }
+      .gallery-scroll { padding: 28px 16px 72px; }
+      .scene-open-body, .lens-surface, .lens-inner { padding: 20px 20px 22px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1284,106 +881,84 @@
   </style>
 </head>
 <body>
+  <div class="grid-overlay" aria-hidden="true"></div>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
   <div class="app">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-mark">IT</div>
-        <div style="min-width:0;">
-          <div class="brand-title-row">
-            <span class="brand-title">内心剧场</span>
-            <span class="brand-code">INNER THEATER // 01</span>
-          </div>
-          <div class="brand-sub" id="brandSub">深海微光 · 听见未说出口的念头</div>
-        </div>
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-title">内心剧场</span>
+        <span class="brand-sub" id="brandSub">深海微光 · 未说出口的念头</span>
       </div>
 
       <div class="metrics" aria-label="统计概览">
-        <div class="metric">
-          <b class="metric-val" id="statRecords">0</b>
-          <span>记录</span>
-        </div>
+        <span class="metric"><b class="metric-val" id="statRecords">0</b><span>幕</span></span>
         <span class="metric-sep"></span>
-        <div class="metric">
-          <b class="metric-val" id="statMessages">0</b>
-          <span>消息</span>
-        </div>
+        <span class="metric"><b class="metric-val" id="statMessages">0</b><span>来语</span></span>
         <span class="metric-sep"></span>
-        <div class="metric">
-          <b class="metric-val" id="statSaved">0</b>
-          <span>省下调用</span>
-        </div>
+        <span class="metric"><b class="metric-val" id="statSaved">0</b><span>省下调用</span></span>
       </div>
 
       <div class="actions">
-        <button class="btn btn-style" id="btnToggleStyle" type="button" title="在 静谧暖光 与 工业 TE 透视风 之间切换">风格：静谧暖光</button>
-        <button class="btn btn-lens" id="btnSereneLens" type="button" title="开启或关闭柔和暖光光学窥镜">暖光窥镜：关</button>
-        <button class="btn btn-volt" id="btnLockAll" type="button" title="一键锁定全部卡片的透视展开">全开透视</button>
-        <button class="btn btn-live is-on" id="btnAutoRefresh" type="button" title="每 5 秒静默同步新记录">
+        <button class="btn btn-slot-style" id="btnToggleStyle" type="button" title="在 静谧暖光 与 工业 TE 之间切换">静谧暖光</button>
+        <button class="btn btn-slot-lens" id="btnToggleLens" type="button" title="切换 舒展静读 与 光学窥镜透视">静读模式</button>
+        <button class="btn btn-slot-live is-on" id="btnAutoRefresh" type="button" title="每 5 秒静默同步新记录">
           <span class="live-dot"></span>
-          <span id="autoRefreshLabel">LIVE</span>
+          <span id="autoRefreshLabel">实时</span>
         </button>
-        <button class="btn" id="btnRefresh" type="button" title="立即刷新">
-          <svg id="refreshIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <button class="btn btn-slot-icon" id="btnRefresh" type="button" title="立即刷新" aria-label="立即刷新">
+          <svg id="refreshIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
             <polyline points="21 3 21 9 15 9"/>
           </svg>
-          刷新
         </button>
-        <button class="btn btn-danger" id="btnClear" type="button">清空</button>
+        <button class="btn btn-slot-clear" id="btnClear" type="button">清空</button>
       </div>
     </header>
 
-    <div class="banner-error" id="errorBanner"></div>
-
-    <div class="layout">
-      <aside class="sidebar">
-        <div class="sidebar-head">
-          <div class="search-wrap">
-            <svg class="search-icon" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-            </svg>
-            <input class="search-input" id="searchInput" type="search" placeholder="SEARCH / 搜索原话或内心..." />
-          </div>
+    <nav class="index-bar" aria-label="剧场索引与筛选">
+      <div class="index-inner">
+        <div class="index-left">
+          <select class="session-select" id="sessionSelect" aria-label="选择会话">
+            <option value="">全部会话</option>
+          </select>
           <div class="filter-tabs" id="actionTabs">
             <button class="tab active" data-action="" type="button">全部</button>
             <button class="tab" data-action="ignore" type="button">已读不回</button>
             <button class="tab" data-action="fallback" type="button">降级</button>
           </div>
         </div>
-        <div class="session-list" id="sessionList"></div>
-      </aside>
 
-      <main class="main">
-        <div class="main-head">
-          <span class="scope-title" id="currentScopeLabel">全部会话</span>
-          <div style="display:flex;align-items:center;gap:14px;">
-            <span class="xray-legend">
-              <span class="legend-chip" id="legendChip">暖光窥镜</span>
-              <span id="legendText">悬停窥见内心 · 点击静定展开</span>
-            </span>
-            <span id="recordCountLabel">0 条记录</span>
-          </div>
+        <div class="search-box">
+          <svg class="search-icon" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input class="search-input" id="searchInput" type="search" placeholder="检索原话或心念..." />
         </div>
-        <div class="records-scroll" id="recordsScroll">
-          <div class="records" id="recordsContainer">
-            <div class="empty-state">
-              <h3>LINKING ASTRBOT…</h3>
-              <p>正在读取持久化内心思考记录</p>
-            </div>
-          </div>
+      </div>
+    </nav>
+
+    <div class="banner-error" id="errorBanner"></div>
+
+    <main class="gallery-scroll" id="galleryScroll">
+      <div class="gallery" id="recordsContainer">
+        <div class="empty-state">
+          <h3>正在点亮剧场…</h3>
+          <p>正在读取持久化内心思考档案</p>
         </div>
-      </main>
-    </div>
+      </div>
+    </main>
   </div>
 
   <!-- Confirm clear modal -->
   <div class="modal-backdrop" id="clearModal" role="dialog" aria-modal="true">
     <div class="modal-card">
-      <h4 class="modal-title" id="clearModalTitle">清空内心剧场记录？</h4>
-      <p class="modal-desc" id="clearModalDesc">此操作将永久删除当前范围的持久化记录，无法撤销。</p>
+      <h4 class="modal-title" id="clearModalTitle">清空内心剧场档案？</h4>
+      <p class="modal-desc" id="clearModalDesc">此操作将永久删除当前范围的持久化思考记录，无法撤销。</p>
       <div class="modal-actions">
         <button class="btn" id="btnCancelClear" type="button">取消</button>
-        <button class="btn btn-danger" id="btnConfirmClear" type="button" style="border-color:var(--red);color:var(--red);">确认清空</button>
+        <button class="btn btn-slot-clear" id="btnConfirmClear" type="button" style="width:auto;padding:0 14px;border-color:var(--danger);color:var(--danger);">确认清空</button>
       </div>
     </div>
   </div>
@@ -1393,19 +968,19 @@
   <script>
     (function () {
       let bridge = null;
-      const STORAGE_STYLE_KEY = "inner_theater_ui_style_v2";
-      const STORAGE_LENS_KEY = "inner_theater_serene_lens_v1";
+      const STORAGE_STYLE_KEY = "inner_theater_ui_style_v3";
+      const STORAGE_LENS_KEY = "inner_theater_lens_mode_v3";
+
       const savedStyle = (() => {
         try { return localStorage.getItem(STORAGE_STYLE_KEY) || "serene"; } catch (_) { return "serene"; }
       })();
-      const savedSereneLens = (() => {
+      const savedLens = (() => {
         try { return localStorage.getItem(STORAGE_LENS_KEY) === "1"; } catch (_) { return false; }
       })();
 
       const state = {
         style: savedStyle === "te" ? "te" : "serene",
-        sereneLens: savedSereneLens,
-        lockAll: false,
+        lensMode: savedLens,
         lockedIds: new Set(),
         sessions: [],
         stats: { total_records: 0, total_messages: 0, saved_calls: 0, ignore_count: 0, avg_wait: 0 },
@@ -1425,28 +1000,27 @@
 
       const $ = (id) => document.getElementById(id);
 
-      function applyUiStyle() {
+      function applyUiState() {
         document.documentElement.setAttribute("data-style", state.style);
-        document.documentElement.setAttribute("data-serene-lens", state.sereneLens ? "on" : "off");
-        $("btnToggleStyle").textContent = state.style === "serene" ? "风格：静谧暖光" : "STYLE: TE";
+        $("btnToggleStyle").textContent = state.style === "serene" ? "静谧暖光" : "工业 TE";
         $("brandSub").textContent = state.style === "serene"
-          ? "深海微光 · 听见未说出口的念头"
+          ? "深海微光 · 未说出口的念头"
           : "OPTICAL X-RAY · UNSPOKEN MONOLOGUE";
-        $("legendChip").textContent = state.style === "serene" ? "暖光窥镜" : "X-RAY LENS";
-        $("legendText").textContent = state.style === "serene"
-          ? "悬停窥见内心 · 点击静定展开"
-          : "悬停透视内心 · 点击锁定全开";
-        const lensBtn = $("btnSereneLens");
-        if (lensBtn) {
-          lensBtn.classList.toggle("is-on", state.sereneLens);
-          lensBtn.textContent = state.sereneLens ? "暖光窥镜：开" : "暖光窥镜：关";
+
+        const lensBtn = $("btnToggleLens");
+        lensBtn.classList.toggle("is-on", state.lensMode);
+        if (state.lensMode) {
+          lensBtn.textContent = state.style === "serene" ? "暖光窥镜" : "X-RAY 镜";
+        } else {
+          lensBtn.textContent = "静读模式";
         }
+
         try {
           localStorage.setItem(STORAGE_STYLE_KEY, state.style);
-          localStorage.setItem(STORAGE_LENS_KEY, state.sereneLens ? "1" : "0");
+          localStorage.setItem(STORAGE_LENS_KEY, state.lensMode ? "1" : "0");
         } catch (_) {}
       }
-      applyUiStyle();
+      applyUiState();
 
       function escapeHtml(str) {
         return String(str ?? "")
@@ -1491,29 +1065,13 @@
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 1700);
       }
 
       function showError(msg) {
         const el = $("errorBanner");
         el.style.display = msg ? "block" : "none";
         el.textContent = msg || "";
-      }
-
-      function applyTheme(ctx) {
-        const theme = ctx && ctx.theme ? String(ctx.theme).toLowerCase() : "";
-        if (theme === "light" || theme === "dark") {
-          document.documentElement.setAttribute("data-theme", theme);
-        }
-      }
-
-      function avatarChar(label, isGroup) {
-        const cleaned = String(label || "")
-          .replace(/^(私聊|群聊)\s*[·\s]*/, "")
-          .replace(/^\d+\s*·\s*/, "")
-          .trim();
-        if (cleaned) return cleaned.slice(0, 1).toUpperCase();
-        return isGroup ? "群" : "私";
       }
 
       function renderStats() {
@@ -1523,53 +1081,16 @@
       }
 
       function renderSessions() {
-        const list = $("sessionList");
-        const allActive = state.sessionKey === "" ? "active" : "";
-        let html = `
-          <div class="session-item ${allActive}" data-key="">
-            <div class="avatar avatar-all">ALL</div>
-            <div class="session-content">
-              <div class="session-row">
-                <span class="session-name">全部会话</span>
-                <span class="session-time">${state.stats.total_records || 0}</span>
-              </div>
-              <div class="session-preview">按时间倒序查看全部内心剧场</div>
-            </div>
-          </div>
-        `;
+        const sel = $("sessionSelect");
+        const total = state.stats.total_records || 0;
+        let html = `<option value="">全部会话（${total}）</option>`;
         for (const s of state.sessions) {
-          const active = state.sessionKey === s.session_key ? "active" : "";
-          const avClass = s.is_group ? "avatar-group" : "avatar-private";
-          const preview = normalizeThought(s.preview || "") || "（无摘要）";
-          html += `
-            <div class="session-item ${active}" data-key="${escapeHtml(s.session_key)}">
-              <div class="avatar ${avClass}">${escapeHtml(avatarChar(s.session_label, s.is_group))}</div>
-              <div class="session-content">
-                <div class="session-row">
-                  <span class="session-name" title="${escapeHtml(s.session_label)}">${escapeHtml(s.session_label)}</span>
-                  <span class="session-time">${escapeHtml(s.last_time || "")}</span>
-                </div>
-                <div class="session-preview">${escapeHtml(preview)}</div>
-              </div>
-            </div>
-          `;
+          const selected = state.sessionKey === s.session_key ? "selected" : "";
+          const count = s.count != null ? ` · ${s.count}` : "";
+          html += `<option value="${escapeHtml(s.session_key)}" ${selected}>${escapeHtml(s.session_label || s.session_key)}${count}</option>`;
         }
-        list.innerHTML = html;
-        list.querySelectorAll(".session-item").forEach((item) => {
-          item.addEventListener("click", () => {
-            const key = item.getAttribute("data-key") || "";
-            if (state.sessionKey === key) return;
-            state.sessionKey = key;
-            state.offset = 0;
-            state.lastSignature = "";
-            renderSessions();
-            loadRecords(false, true, false);
-          });
-        });
-
-        const current = state.sessions.find((s) => s.session_key === state.sessionKey);
-        $("currentScopeLabel").textContent = current ? current.session_label : "全部会话";
-        $("btnClear").textContent = state.sessionKey ? "清空该会话" : "清空全部";
+        sel.innerHTML = html;
+        sel.value = state.sessionKey;
       }
 
       function formatThoughtBody(t) {
@@ -1584,31 +1105,28 @@
         return parts.join("\n") || "（无内心独白）";
       }
 
-      function stepSubLabel(t) {
-        if (t.action === "ignore") return "IGNORED";
-        if (t.action === "fallback") return `FALLBACK · ${Number(t.wait || 0).toFixed(0)}S`;
-        if (t.action === "wait" && Number(t.wait || 0) > 0) return `WAIT +${Number(t.wait).toFixed(0)}S`;
+      function stepNote(t) {
+        if (t.action === "ignore") return "已读不回";
+        if (t.action === "fallback") return `降级静候 ${Number(t.wait || 0).toFixed(0)}s`;
+        if (t.action === "wait" && Number(t.wait || 0) > 0) return `静候 ${Number(t.wait).toFixed(0)}s`;
         return "";
       }
 
-      /* ---------- 60fps Damped Optical Lens Controller (TE & Serene Warm-Glow) ---------- */
+      /* ---------- 60fps Damped Optical Lens Controller ---------- */
       let activeRafs = [];
       function cleanupLensLoops() {
         for (const cancel of activeRafs) cancel();
         activeRafs = [];
       }
 
-      function attachXRayLens(cardEl, recordId) {
-        const stage = cardEl.querySelector(".xray-stage");
-        const inner = cardEl.querySelector(".xray-inner");
-        const lens = cardEl.querySelector(".xray-lens");
-        const readout = cardEl.querySelector(".lens-readout");
-        const lockBtn = cardEl.querySelector(".te-lock-indicator, .s-lock-btn");
+      function attachLens(plateEl, recordId) {
+        const stage = plateEl.querySelector(".lens-stage");
+        const inner = plateEl.querySelector(".lens-inner");
+        const lens = plateEl.querySelector(".optical-lens");
+        const readout = plateEl.querySelector(".lens-readout");
         if (!stage || !inner || !lens) return;
 
-        const isSerene = cardEl.classList.contains("s-lens-card");
-        const RADIUS = isSerene ? 128 : 122;
-        const DAMPING = isSerene ? 0.16 : 0.2;
+        const RADIUS = 132;
         let targetX = -400, targetY = -400;
         let curX = -400, curY = -400;
         let hovering = false;
@@ -1617,32 +1135,31 @@
         function setLocked(next) {
           if (next) {
             state.lockedIds.add(recordId);
-            cardEl.classList.remove("is-unlocking");
-            cardEl.classList.add("is-locked");
+            plateEl.classList.remove("is-unlocking");
+            plateEl.classList.add("is-locked");
             lens.classList.remove("is-active");
-            if (lockBtn) lockBtn.textContent = isSerene ? "已展开" : "● LOCKED";
           } else {
             state.lockedIds.delete(recordId);
-            cardEl.classList.add("is-unlocking");
-            cardEl.classList.remove("is-locked");
-            if (lockBtn) lockBtn.textContent = isSerene ? "窥镜" : "○ X-RAY";
-            setTimeout(() => cardEl.classList.remove("is-unlocking"), 380);
+            plateEl.classList.add("is-unlocking");
+            plateEl.classList.remove("is-locked");
+            setTimeout(() => plateEl.classList.remove("is-unlocking"), 360);
           }
         }
 
         function tick() {
-          if (!hovering || cardEl.classList.contains("is-locked")) {
+          if (!hovering || plateEl.classList.contains("is-locked")) {
             rafId = 0;
             return;
           }
-          curX += (targetX - curX) * DAMPING;
-          curY += (targetY - curY) * DAMPING;
+          const damp = state.style === "serene" ? 0.16 : 0.2;
+          curX += (targetX - curX) * damp;
+          curY += (targetY - curY) * damp;
           inner.style.clipPath = `circle(${RADIUS}px at ${curX.toFixed(1)}px ${curY.toFixed(1)}px)`;
           lens.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0)`;
-          if (readout && !isSerene) {
+          if (readout) {
             const rx = String(Math.max(0, Math.round(curX))).padStart(3, "0");
             const ry = String(Math.max(0, Math.round(curY))).padStart(3, "0");
-            readout.textContent = `X:${rx} Y:${ry} · 1.0X`;
+            readout.textContent = `X:${rx} Y:${ry}`;
           }
           if (Math.abs(targetX - curX) > 0.2 || Math.abs(targetY - curY) > 0.2 || hovering) {
             rafId = requestAnimationFrame(tick);
@@ -1652,12 +1169,12 @@
         }
 
         stage.addEventListener("pointerenter", (e) => {
-          if (e.pointerType === "touch" || cardEl.classList.contains("is-locked")) return;
+          if (e.pointerType === "touch" || plateEl.classList.contains("is-locked")) return;
           const rect = stage.getBoundingClientRect();
           targetX = curX = e.clientX - rect.left;
           targetY = curY = e.clientY - rect.top;
           hovering = true;
-          cardEl.classList.remove("is-unlocking");
+          plateEl.classList.remove("is-unlocking");
           lens.classList.add("is-active");
           inner.style.clipPath = `circle(${RADIUS}px at ${curX.toFixed(1)}px ${curY.toFixed(1)}px)`;
           lens.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0)`;
@@ -1665,7 +1182,7 @@
         });
 
         stage.addEventListener("pointermove", (e) => {
-          if (e.pointerType === "touch" || cardEl.classList.contains("is-locked")) return;
+          if (e.pointerType === "touch" || plateEl.classList.contains("is-locked")) return;
           const rect = stage.getBoundingClientRect();
           targetX = e.clientX - rect.left;
           targetY = e.clientY - rect.top;
@@ -1680,289 +1197,153 @@
           hovering = false;
           lens.classList.remove("is-active");
           if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-          if (!cardEl.classList.contains("is-locked")) {
-            cardEl.classList.add("is-unlocking");
+          if (!plateEl.classList.contains("is-locked")) {
+            plateEl.classList.add("is-unlocking");
             inner.style.clipPath = `circle(0px at ${curX.toFixed(1)}px ${curY.toFixed(1)}px)`;
-            setTimeout(() => cardEl.classList.remove("is-unlocking"), 340);
+            setTimeout(() => plateEl.classList.remove("is-unlocking"), 360);
           }
         });
 
         stage.addEventListener("click", (e) => {
-          if (e.target.closest("button")) return;
           const rect = stage.getBoundingClientRect();
           const cx = e.clientX - rect.left;
           const cy = e.clientY - rect.top;
           inner.style.setProperty("--lx", `${cx.toFixed(1)}px`);
           inner.style.setProperty("--ly", `${cy.toFixed(1)}px`);
-          const willLock = !cardEl.classList.contains("is-locked");
-          if (willLock) {
-            inner.style.clipPath = "";
-          } else {
-            inner.style.clipPath = `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
-          }
+          const willLock = !plateEl.classList.contains("is-locked");
+          inner.style.clipPath = willLock ? "" : `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
           setLocked(willLock);
         });
-
-        if (lockBtn) {
-          lockBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const willLock = !cardEl.classList.contains("is-locked");
-            inner.style.setProperty("--lx", "50%");
-            inner.style.setProperty("--ly", "50%");
-            inner.style.clipPath = willLock ? "" : "circle(0px at 50% 50%)";
-            setLocked(willLock);
-          });
-        }
 
         activeRafs.push(() => { if (rafId) cancelAnimationFrame(rafId); });
       }
 
       function renderRecords(animateMode) {
         cleanupLensLoops();
-        $("recordCountLabel").textContent = state.style === "te"
-          ? `${state.total} RECORDS`
-          : `${state.total} 条记录`;
         const box = $("recordsContainer");
         if (!state.records.length) {
           box.innerHTML = `
             <div class="empty-state">
-              <h3>${state.style === "te" ? "NO SIGNALS RECORDED" : "还没有心事记录"}</h3>
-              <p>和机器人聊两句后，它回消息前在心里闪过的念头会自动出现在这里。</p>
+              <h3>此刻尚无念头落纸</h3>
+              <p>和机器人聊两句后，它回消息前在心里闪过的潜台词会自动沉淀在这里。</p>
             </div>
           `;
           return;
         }
 
         let html = "";
-        if (state.style === "te") {
-          state.records.forEach((r, idx) => {
-            const msgs = Array.isArray(r.messages) ? r.messages : [];
-            const ambient = Array.isArray(r.ambient) ? r.ambient : [];
-            const thoughts = Array.isArray(r.thoughts) ? r.thoughts : [];
-            const rid = String(r.id || idx);
-            const isLocked = state.lockAll || state.lockedIds.has(rid);
-            const isNew = animateMode === "poll" && r.id && !state.knownIds.has(r.id);
-            const animClass = animateMode === "stagger" ? "is-entering" : isNew ? "is-fresh" : "";
-            const delayStyle = animateMode === "stagger" ? `style="--enter-delay:${Math.min(idx, 6) * 40}ms"` : "";
+        state.records.forEach((r, idx) => {
+          const msgs = Array.isArray(r.messages) ? r.messages : [];
+          const ambient = Array.isArray(r.ambient) ? r.ambient : [];
+          const thoughts = Array.isArray(r.thoughts) ? r.thoughts : [];
+          const rid = String(r.id || idx);
+          const sceneNo = String(state.total - idx).padStart(2, "0");
+          const isLocked = state.lockedIds.has(rid);
+          const isNew = animateMode === "poll" && r.id && !state.knownIds.has(r.id);
+          const animClass = animateMode === "stagger" ? "is-entering" : isNew ? "is-fresh" : "";
+          const delayStyle = animateMode === "stagger" ? `style="--enter-delay:${Math.min(idx, 6) * 45}ms"` : "";
 
-            const chTag = r.is_group ? "CH.GRP" : "CH.DM";
-            const statusTag = r.final_action === "ignore"
-              ? '<span class="te-tag-ignore">IGNORED</span>'
-              : r.final_action === "fallback"
-              ? '<span class="te-tag-fallback">FALLBACK</span>'
-              : "";
+          const statusBadge = r.final_action === "ignore"
+            ? '<span class="scene-badge ignore">已读不回</span>'
+            : r.final_action === "fallback"
+            ? '<span class="scene-badge fallback">降级</span>'
+            : "";
 
-            const msgsHtml = msgs.length
-              ? msgs.map((m) => `<div class="te-msg-line">${escapeHtml(m)}</div>`).join("")
-              : '<div class="te-msg-line" style="opacity:0.5;">（无文本内容）</div>';
+          const msgsHtml = msgs.length
+            ? msgs.map((m) => `<div class="outer-line">${escapeHtml(m)}</div>`).join("")
+            : '<div class="outer-line" style="opacity:0.45;">（无文本内容）</div>';
 
-            const thoughtsHtml = thoughts.length
-              ? thoughts.map((t, i) => {
-                  const text = formatThoughtBody(t);
-                  const sub = stepSubLabel(t);
-                  const num = String(i + 1).padStart(2, "0");
-                  return `
-                    <div class="te-thought-item">
-                      <div class="te-thought-head">
-                        <span>PASS.${num}${sub ? ` // ${escapeHtml(sub)}` : ""}</span>
-                        <button class="te-copy-btn" type="button" data-copy="${escapeHtml(text)}">COPY</button>
-                      </div>
-                      <div class="te-thought-text">${escapeHtml(text)}</div>
-                    </div>
-                  `;
-                }).join("")
-              : '<div class="te-thought-text">（本轮未产生思考步骤）</div>';
+          const ambientHtml = ambient.length
+            ? `<div class="ambient-note">旁听插话：${escapeHtml(ambient.join("  /  "))}</div>`
+            : "";
 
-            const ambientHtml = ambient.length
-              ? `<div class="te-ambient">AMBIENT // ${escapeHtml(ambient.join("  |  "))}</div>`
-              : "";
-
-            html += `
-              <article class="te-card ${isLocked ? "is-locked" : ""} ${animClass}" data-rid="${escapeHtml(rid)}" ${delayStyle}>
-                <div class="te-card-bar">
-                  <div class="te-bar-left">
-                    <span class="te-ch-tag">${chTag}</span>
-                    <span class="te-session-name">${escapeHtml(r.session_label || r.session_key)}</span>
-                  </div>
-                  <div class="te-bar-right">
-                    ${statusTag}
-                    <span>${escapeHtml(r.time || "")}</span>
-                    <span>${Number(r.merged_count || msgs.length || 1)} MSG · ${thoughts.length} PASS</span>
-                    <button class="te-lock-indicator" type="button">${isLocked ? "● LOCKED" : "○ X-RAY"}</button>
-                  </div>
-                </div>
-                <div class="xray-stage">
-                  <div class="xray-surface">
-                    <div class="te-kicker">
-                      <span>INPUT // 触发思考的原话</span>
-                      <span>REC #${escapeHtml(rid)}</span>
-                    </div>
-                    <div class="te-msgs">${msgsHtml}</div>
-                    <div class="te-surface-foot">
-                      <span>${ambient.length ? `期间同群插话 ${ambient.length} 条` : "SURFACE SIGNAL"}</span>
-                      <span class="te-hint-volt">HOVER X-RAY · CLICK LOCK ↗</span>
+          const thoughtsHtml = thoughts.length
+            ? thoughts.map((t, i) => {
+                const prose = formatThoughtBody(t);
+                const note = stepNote(t);
+                return `
+                  <div class="monologue-entry">
+                    <span class="monologue-idx">${String(i + 1).padStart(2, "0")}</span>
+                    <div class="monologue-body">
+                      <div class="monologue-prose">${escapeHtml(prose)}</div>
+                      ${note ? `<div class="monologue-note">${escapeHtml(note)}</div>` : ""}
                     </div>
                   </div>
-                  <div class="xray-inner">
-                    <div class="te-kicker">
-                      <span>X-RAY // 真实内心 OS</span>
-                      <span>ACID VOLT LENS</span>
-                    </div>
-                    <div class="te-thought-list">${thoughtsHtml}</div>
+                `;
+              }).join("")
+            : '<div class="monologue-prose" style="opacity:0.55;">（本幕未产生思考）</div>';
+
+          const plateInner = state.lensMode
+            ? `
+              <div class="lens-stage">
+                <div class="lens-surface">
+                  <div class="outer-voice">
+                    <div class="outer-label">来语</div>
+                    ${msgsHtml}
                     ${ambientHtml}
                   </div>
-                  <div class="xray-lens" aria-hidden="true">
-                    <span class="lens-readout">X:000 Y:000 · 1.0X</span>
+                  <div class="lens-foot">
+                    <span>${ambient.length ? `期间旁听 ${ambient.length} 条` : "表层静默"}</span>
+                    <span class="lens-hint">悬停窥见内心 · 点击定格展开</span>
                   </div>
                 </div>
-              </article>
+                <div class="lens-inner">
+                  <div class="outer-label">内心独白</div>
+                  <div class="monologue-list">${thoughtsHtml}</div>
+                </div>
+                <div class="optical-lens" aria-hidden="true">
+                  <span class="lens-readout">X:000 Y:000</span>
+                </div>
+              </div>
+            `
+            : `
+              <div class="scene-open-body">
+                <div class="outer-voice">
+                  <div class="outer-label">来语</div>
+                  ${msgsHtml}
+                  ${ambientHtml}
+                </div>
+                <hr class="hairline" />
+                <div class="monologue-list">${thoughtsHtml}</div>
+              </div>
             `;
-          });
-        } else {
-          // Serene Deep Sea × Warm Glow mode (quiet open reading or warm-glow optical lens)
-          state.records.forEach((r, idx) => {
-            const msgs = Array.isArray(r.messages) ? r.messages : [];
-            const ambient = Array.isArray(r.ambient) ? r.ambient : [];
-            const thoughts = Array.isArray(r.thoughts) ? r.thoughts : [];
-            const rid = String(r.id || idx);
-            const isLocked = state.lockAll || state.lockedIds.has(rid);
-            const isNew = animateMode === "poll" && r.id && !state.knownIds.has(r.id);
-            const animClass = animateMode === "stagger" ? "is-entering" : isNew ? "is-fresh" : "";
-            const delayStyle = animateMode === "stagger" ? `style="--enter-delay:${Math.min(idx, 6) * 45}ms"` : "";
 
-            const headerTag = r.final_action === "ignore"
-              ? '<span class="s-tag ignore">已读不回</span>'
-              : r.final_action === "fallback"
-              ? '<span class="s-tag fallback">降级等待</span>'
-              : "";
-
-            const msgsHtml = msgs.length
-              ? msgs.map((m) => `<div class="s-msg">${escapeHtml(m)}</div>`).join("")
-              : '<div class="s-msg" style="opacity:0.5;">（无文本内容）</div>';
-
-            const ambientHtml = ambient.length
-              ? `<div class="s-ambient">期间同群插话：${escapeHtml(ambient.join("  ·  "))}</div>`
-              : "";
-
-            const thoughtsHtml = thoughts.length
-              ? thoughts.map((t, i) => {
-                  const text = formatThoughtBody(t);
-                  const sub = t.action === "wait" && Number(t.wait || 0) > 0
-                    ? `<span class="s-tag wait">静候 ${Number(t.wait).toFixed(0)}s</span>`
-                    : t.action === "ignore"
-                    ? '<span class="s-tag ignore">已读不回</span>'
-                    : t.action === "fallback"
-                    ? '<span class="s-tag fallback">降级等待</span>'
-                    : "";
-                  return `
-                    <div class="s-step">
-                      <div class="s-step-top">
-                        <span class="s-step-left">第 ${String(i + 1).padStart(2, "0")} 念 ${sub}</span>
-                        <button class="s-copy-btn" type="button" data-copy="${escapeHtml(text)}">复制</button>
-                      </div>
-                      <div class="s-prose">${escapeHtml(text)}</div>
-                    </div>
-                  `;
-                }).join("")
-              : '<div class="s-prose" style="opacity:0.6;">（本轮未产生思考步骤）</div>';
-
-            if (state.sereneLens) {
-              html += `
-                <article class="s-card s-lens-card ${isLocked ? "is-locked" : ""} ${animClass}" data-rid="${escapeHtml(rid)}" ${delayStyle}>
-                  <div class="s-head">
-                    <div class="s-who">
-                      <span class="s-dot ${r.is_group ? "group" : ""}"></span>
-                      <span>${escapeHtml(r.session_label || r.session_key)}</span>
-                    </div>
-                    <div class="s-meta">
-                      ${headerTag}
-                      <span>${escapeHtml(r.time || "")}</span>
-                      <span>· ${Number(r.merged_count || msgs.length || 1)} 条 · ${thoughts.length} 念</span>
-                      <button class="s-lock-btn" type="button">${isLocked ? "已展开" : "窥镜"}</button>
-                    </div>
-                  </div>
-                  <div class="xray-stage">
-                    <div class="xray-surface">
-                      <div>
-                        <div class="s-section-label"><span>触发思考的原话</span></div>
-                        <div class="s-quote-list">${msgsHtml}</div>
-                        ${ambientHtml}
-                      </div>
-                      <div class="s-surface-foot">
-                        <span>${ambient.length ? `旁听同群 ${ambient.length} 条` : "静默表面"}</span>
-                        <span class="s-warm-hint">移入暖光窥探内心 · 点击静定展开</span>
-                      </div>
-                    </div>
-                    <div class="xray-inner">
-                      <div class="s-section-label"><span style="color:var(--warm);">内心独白</span></div>
-                      <div class="s-thoughts">${thoughtsHtml}</div>
-                    </div>
-                    <div class="xray-lens" aria-hidden="true">
-                      <span class="lens-readout"></span>
-                    </div>
-                  </div>
-                </article>
-              `;
-            } else {
-              html += `
-                <article class="s-card ${animClass}" data-rid="${escapeHtml(rid)}" ${delayStyle}>
-                  <div class="s-head">
-                    <div class="s-who">
-                      <span class="s-dot ${r.is_group ? "group" : ""}"></span>
-                      <span>${escapeHtml(r.session_label || r.session_key)}</span>
-                    </div>
-                    <div class="s-meta">
-                      ${headerTag}
-                      <span>${escapeHtml(r.time || "")}</span>
-                      <span>· ${Number(r.merged_count || msgs.length || 1)} 条 · ${thoughts.length} 念</span>
-                    </div>
-                  </div>
-                  <div class="s-body">
-                    <div>
-                      <div class="s-section-label"><span>触发思考的原话</span></div>
-                      <div class="s-quote-list">${msgsHtml}</div>
-                      ${ambientHtml}
-                    </div>
-                    <div>
-                      <div class="s-section-label"><span style="color:var(--warm);opacity:0.85;">内心独白</span></div>
-                      <div class="s-thoughts">${thoughtsHtml}</div>
-                    </div>
-                  </div>
-                </article>
-              `;
-            }
-          });
-        }
+          html += `
+            <section class="scene ${animClass}" ${delayStyle}>
+              <div class="scene-header">
+                <div class="scene-id-group">
+                  <span class="scene-num">№ ${sceneNo}</span>
+                  <span class="scene-session">${escapeHtml(r.session_label || r.session_key)}</span>
+                </div>
+                <div class="scene-meta">
+                  ${statusBadge}
+                  <span>${escapeHtml(r.time || "")}</span>
+                  <span>${thoughts.length} 念</span>
+                </div>
+              </div>
+              <div class="scene-plate ${isLocked ? "is-locked" : ""}" data-rid="${escapeHtml(rid)}">
+                ${plateInner}
+              </div>
+            </section>
+          `;
+        });
 
         if (state.records.length < state.total) {
           html += `
             <div class="load-more-wrap">
-              <button class="btn" id="btnLoadMore" type="button">加载更多（${state.records.length} / ${state.total}）</button>
+              <button class="btn" id="btnLoadMore" type="button" style="padding:0 18px;">继续翻阅（${state.records.length} / ${state.total}）</button>
             </div>
           `;
         }
-        box.innerHTML = html;
 
+        box.innerHTML = html;
         state.records.forEach((r) => { if (r.id) state.knownIds.add(r.id); });
 
-        if (state.style === "te" || state.sereneLens) {
-          box.querySelectorAll(".te-card, .s-lens-card").forEach((cardEl) => {
-            attachXRayLens(cardEl, cardEl.getAttribute("data-rid") || "");
+        if (state.lensMode) {
+          box.querySelectorAll(".scene-plate").forEach((plateEl) => {
+            attachLens(plateEl, plateEl.getAttribute("data-rid") || "");
           });
         }
-
-        box.querySelectorAll("[data-copy]").forEach((btn) => {
-          btn.addEventListener("click", async (e) => {
-            e.stopPropagation();
-            const text = btn.getAttribute("data-copy") || "";
-            try {
-              await navigator.clipboard.writeText(text);
-              showToast("COPIED // 已复制内心独白");
-            } catch (_) {
-              showToast("复制失败，请手动选中");
-            }
-          });
-        });
 
         const moreBtn = $("btnLoadMore");
         if (moreBtn) {
@@ -1991,7 +1372,7 @@
         });
         const items = Array.isArray(data?.records) ? data.records : [];
         const total = Number(data?.total || 0);
-        const sig = `${state.style}|${state.sereneLens}|${state.sessionKey}|${state.action}|${state.query}|${total}|${items.map((x) => x.id).join(",")}`;
+        const sig = `${state.lensMode}|${state.sessionKey}|${state.action}|${state.query}|${total}|${items.map((x) => x.id).join(",")}`;
         if (!append && isPoll && sig === state.lastSignature) return;
         state.total = total;
         if (append) {
@@ -2020,7 +1401,7 @@
             loadRecords(false, !isPoll && !state.lastSignature, isPoll),
           ]);
         } catch (err) {
-          showError(`拉取数据失败：${err?.message || err}`);
+          showError(`读取档案失败：${err?.message || err}`);
         } finally {
           state.loading = false;
           if (!isPoll) {
@@ -2040,35 +1421,20 @@
       }
 
       function bindUI() {
+        // Pure CSS-skin switch: zero layout shift, zero DOM rebuild!
         $("btnToggleStyle").addEventListener("click", () => {
           state.style = state.style === "serene" ? "te" : "serene";
-          applyUiStyle();
-          state.lastSignature = "";
-          renderRecords("stagger");
-          showToast(state.style === "serene" ? "已切换 · 静谧暖光" : "MODE // SWISS × TE X-RAY");
+          applyUiState();
+          showToast(state.style === "serene" ? "已切换 · 静谧暖光" : "MODE // SWISS × TE");
         });
 
-        $("btnSereneLens").addEventListener("click", () => {
-          state.sereneLens = !state.sereneLens;
-          if (!state.sereneLens) {
-            state.lockAll = false;
-            state.lockedIds.clear();
-            $("btnLockAll").classList.remove("is-on");
-            $("btnLockAll").textContent = "全开透视";
-          }
-          applyUiStyle();
+        $("btnToggleLens").addEventListener("click", () => {
+          state.lensMode = !state.lensMode;
+          if (!state.lensMode) state.lockedIds.clear();
+          applyUiState();
           state.lastSignature = "";
           renderRecords("none");
-          showToast(state.sereneLens ? "暖光窥镜已开启 · 悬停透视内心" : "已切回静读模式");
-        });
-
-        $("btnLockAll").addEventListener("click", () => {
-          state.lockAll = !state.lockAll;
-          if (!state.lockAll) state.lockedIds.clear();
-          const btn = $("btnLockAll");
-          btn.classList.toggle("is-on", state.lockAll);
-          btn.textContent = state.lockAll ? "收回透视" : "全开透视";
-          renderRecords("none");
+          showToast(state.lensMode ? "光学窥镜已开启 · 悬停窥见内心" : "已切回舒展静读");
         });
 
         $("btnRefresh").addEventListener("click", () => {
@@ -2080,15 +1446,22 @@
           state.autoRefresh = !state.autoRefresh;
           const btn = $("btnAutoRefresh");
           btn.classList.toggle("is-on", state.autoRefresh);
-          $("autoRefreshLabel").textContent = state.autoRefresh ? "LIVE" : "PAUSED";
+          $("autoRefreshLabel").textContent = state.autoRefresh ? "实时" : "暂停";
           setupAutoRefresh();
-          showToast(state.autoRefresh ? "LIVE // 实时监听已开启" : "PAUSED // 已暂停刷新");
+          showToast(state.autoRefresh ? "已开启实时静默同步" : "已暂停自动同步");
+        });
+
+        $("sessionSelect").addEventListener("change", (e) => {
+          state.sessionKey = e.target.value || "";
+          state.offset = 0;
+          state.lastSignature = "";
+          loadRecords(false, true, false).catch((err) => showError(`切换会话失败：${err?.message || err}`));
         });
 
         $("btnClear").addEventListener("click", () => {
           const targetText = state.sessionKey ? "当前会话的" : "全部";
-          $("clearModalTitle").textContent = `清空${targetText}内心剧场记录？`;
-          $("clearModalDesc").textContent = `此操作将永久删除${targetText}持久化内心思考记录，无法撤销。`;
+          $("clearModalTitle").textContent = `清空${targetText}内心剧场档案？`;
+          $("clearModalDesc").textContent = `此操作将永久删除${targetText}持久化思考记录，无法撤销。`;
           $("clearModal").classList.add("open");
         });
 
@@ -2107,7 +1480,7 @@
             state.knownIds.clear();
             state.lockedIds.clear();
             await refreshAll(false);
-            showToast("CLEARED // 记录已清空");
+            showToast("档案已清空");
           } catch (err) {
             showError(`清空失败：${err?.message || err}`);
           }
@@ -2120,7 +1493,7 @@
             state.query = (e.target.value || "").trim();
             state.offset = 0;
             state.lastSignature = "";
-            loadRecords(false, true, false).catch((err) => showError(`搜索失败：${err?.message || err}`));
+            loadRecords(false, true, false).catch((err) => showError(`检索失败：${err?.message || err}`));
           }, 220);
         });
 
@@ -2144,13 +1517,7 @@
           return;
         }
         try {
-          if (typeof bridge.ready === "function") {
-            const ctx = await bridge.ready();
-            applyTheme(ctx);
-          }
-          if (typeof bridge.onContextChange === "function") {
-            bridge.onContextChange((ctx) => applyTheme(ctx));
-          }
+          if (typeof bridge.ready === "function") await bridge.ready();
         } catch (_) {}
         await refreshAll(false);
         setupAutoRefresh();

@@ -660,7 +660,7 @@ class MergeWindow:
 
 
 DEFAULT_THOUGHT_CMD_TRIGGER = "思维链,thoughts,思考链"
-DEFAULT_THOUGHT_HISTORY_LIMIT = 300
+DEFAULT_THOUGHT_HISTORY_LIMIT = 100
 _SYMBOL_PREFIXES = ("/", "!", "！", "#", "$", "~", ".", "。")
 
 
@@ -800,6 +800,7 @@ class ThoughtHistoryStore:
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     session_key TEXT NOT NULL,
                     session_label TEXT NOT NULL,
+                    sender_label TEXT NOT NULL DEFAULT '',
                     is_group INTEGER NOT NULL DEFAULT 0,
                     created_at REAL NOT NULL,
                     time_str TEXT NOT NULL,
@@ -812,6 +813,14 @@ class ThoughtHistoryStore:
                 )
                 """
             )
+            cols = {
+                str(r[1])
+                for r in self._conn.execute("PRAGMA table_info(thought_records)").fetchall()
+            }
+            if "sender_label" not in cols:
+                self._conn.execute(
+                    "ALTER TABLE thought_records ADD COLUMN sender_label TEXT NOT NULL DEFAULT ''"
+                )
             self._conn.execute(
                 """
                 CREATE INDEX IF NOT EXISTS idx_thought_records_session_time
@@ -835,10 +844,16 @@ class ThoughtHistoryStore:
             except Exception:
                 return []
 
+        sender_label = ""
+        try:
+            sender_label = str(row["sender_label"] or "")
+        except (KeyError, IndexError):
+            sender_label = ""
         return {
             "id": int(row["id"]),
             "session_key": str(row["session_key"]),
             "session_label": str(row["session_label"]),
+            "sender_label": sender_label,
             "is_group": bool(row["is_group"]),
             "created_at": float(row["created_at"]),
             "time": str(row["time_str"]),
@@ -853,18 +868,20 @@ class ThoughtHistoryStore:
     def append(self, record: dict, max_records: int = DEFAULT_THOUGHT_HISTORY_LIMIT) -> int | None:
         if max_records <= 0:
             return None
+        sess_key = str(record.get("session_key") or "")
         with self._lock:
             cur = self._conn.execute(
                 """
                 INSERT INTO thought_records (
-                    session_key, session_label, is_group, created_at, time_str,
+                    session_key, session_label, sender_label, is_group, created_at, time_str,
                     messages_json, ambient_json, thoughts_json,
                     final_action, total_wait, merged_count
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
-                    str(record.get("session_key") or ""),
+                    sess_key,
                     str(record.get("session_label") or ""),
+                    str(record.get("sender_label") or ""),
                     1 if record.get("is_group") else 0,
                     float(record.get("created_at") or time.time()),
                     str(record.get("time") or time.strftime("%m-%d %H:%M:%S")),
@@ -877,16 +894,20 @@ class ThoughtHistoryStore:
                 ),
             )
             row_id = cur.lastrowid
+            # Per-session quota: trim only the current film roll so busy groups
+            # never evict private chats or other sessions.
             self._conn.execute(
                 """
                 DELETE FROM thought_records
-                WHERE id NOT IN (
-                    SELECT id FROM thought_records
-                    ORDER BY created_at DESC, id DESC
-                    LIMIT ?
-                )
+                WHERE session_key = ?
+                  AND id NOT IN (
+                      SELECT id FROM thought_records
+                      WHERE session_key = ?
+                      ORDER BY created_at DESC, id DESC
+                      LIMIT ?
+                  )
                 """,
-                (int(max_records),),
+                (sess_key, sess_key, int(max_records)),
             )
             self._conn.commit()
             return int(row_id) if row_id is not None else None
@@ -1009,9 +1030,9 @@ class ThoughtHistoryStore:
         if query:
             like = f"%{query}%"
             clauses.append(
-                "(messages_json LIKE ? OR thoughts_json LIKE ? OR ambient_json LIKE ? OR session_label LIKE ?)"
+                "(messages_json LIKE ? OR thoughts_json LIKE ? OR ambient_json LIKE ? OR session_label LIKE ? OR sender_label LIKE ?)"
             )
-            params.extend([like, like, like, like])
+            params.extend([like, like, like, like, like])
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         lim = max(1, min(int(limit), 200))
         off = max(0, int(offset))
@@ -1703,11 +1724,19 @@ class ReplyMergePlugin(Star):
         return None
 
     @staticmethod
-    def _build_session_label(key: str, event: AstrMessageEvent | None) -> tuple[str, bool]:
-        """Build a readable session label and group flag for WebUI display."""
+    def _build_session_info(
+        key: str, event: AstrMessageEvent | None
+    ) -> tuple[str, str, str, bool]:
+        """Build (store_session_key, session_label, sender_label, is_group).
+
+        Group chats are grouped into one film roll per group (keyed by UMO) with
+        the triggering member recorded in ``sender_label``; private chats keep
+        one roll per user.
+        """
         if event is None:
             is_group = ":GroupMessage:" in key
-            return key, is_group
+            store_key = key.rsplit(":", 1)[0] if (is_group and ":" in key) else key
+            return store_key, store_key, "", is_group
         is_private_fn = getattr(event, "is_private_chat", None)
         is_group = not (is_private_fn() if callable(is_private_fn) else False)
         get_name = getattr(event, "get_sender_name", None)
@@ -1721,11 +1750,13 @@ class ReplyMergePlugin(Star):
             if len(parts) >= 3:
                 session_id = parts[2]
         if is_group:
+            umo = str(getattr(event, "unified_msg_origin", "") or "").strip()
+            store_key = umo or (key.rsplit(":", 1)[0] if ":" in key else key)
             group_tag = f"群聊 {session_id}" if session_id else "群聊"
             who = sender or sender_id
-            return (f"{group_tag} · {who}" if who else group_tag), True
+            return store_key, group_tag, who, True
         who = sender or sender_id or session_id
-        return (f"私聊 · {who}" if who else "私聊"), False
+        return key, (f"私聊 · {who}" if who else "私聊"), "", False
 
     def _archive_chain(
         self,
@@ -1760,14 +1791,15 @@ class ReplyMergePlugin(Star):
             final_action = "fallback"
         else:
             final_action = "reply"
-        session_label, is_group = self._build_session_label(key, event)
+        store_key, session_label, sender_label, is_group = self._build_session_info(key, event)
         created_at = time.time()
         time_str = time.strftime("%m-%d %H:%M:%S")
         total_wait = round(sum(float(w or 0.0) for w in window.waits), 2)
 
         entry = {
-            "session_key": key,
+            "session_key": store_key,
             "session_label": session_label,
+            "sender_label": sender_label,
             "is_group": is_group,
             "created_at": created_at,
             "time": time_str,
@@ -3149,6 +3181,10 @@ class ReplyMergePlugin(Star):
         if (not chain or not chain.get("thoughts")) and self.history_store is not None:
             try:
                 chain = self.history_store.get_latest(key)
+                if not chain:
+                    umo = str(getattr(event, "unified_msg_origin", "") or "").strip()
+                    if umo and umo != key:
+                        chain = self.history_store.get_latest(umo)
             except Exception as exc:
                 logger.warning(f"[merge] failed to read persisted thought record: {exc}")
                 chain = None

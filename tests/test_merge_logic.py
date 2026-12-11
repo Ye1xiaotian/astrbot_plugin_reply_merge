@@ -1729,16 +1729,28 @@ async def test_thought_history_persistence_and_trimming(m) -> None:
             {"thought_history_limit": 2},
             history_db_path=db_file,
         )
-        ev = FakeEvent(umo="aiocqhttp:GroupMessage:200", sender="u9", text="第一句")
+        ev_priv = FakeEvent(umo="aiocqhttp:FriendMessage:88", sender="u88", private=True, text="私聊问候")
+        ev_priv.get_sender_name = lambda: "小美"
+        ev_priv.get_session_id = lambda: "88"
+        w_priv = m.MergeWindow(0, 0, first_message="私聊问候", leader_order=(0.0, 0, 0))
+        w_priv.thoughts.append(m.Verdict([], "", [], "reply", 0, "私聊的珍贵心事"))
+        w_priv.waits.append(5.0)
+        plugin1._archive_chain(m.merge_key(ev_priv), w_priv, event=ev_priv)
+
+        ev = FakeEvent(umo="aiocqhttp:GroupMessage:200", sender="u9", private=False, text="第一句")
         ev.get_sender_name = lambda: "阿强"
         ev.get_session_id = lambda: "200"
+        ev_other = FakeEvent(umo="aiocqhttp:GroupMessage:200", sender="u10", private=False, text="第二句")
+        ev_other.get_sender_name = lambda: "小李"
+        ev_other.get_session_id = lambda: "200"
 
         for idx in range(3):
-            w = m.MergeWindow(0, idx + 1, first_message=f"消息{idx}", leader_order=(float(idx), 0, idx + 1))
-            w.add_ambient((float(idx) + 0.1, 0, 99), "路人", f"插话{idx}")
+            who_ev = ev_other if idx == 1 else ev
+            w = m.MergeWindow(0, idx + 1, first_message=f"消息{idx}", leader_order=(float(idx + 1), 0, idx + 1))
+            w.add_ambient((float(idx + 1) + 0.1, 0, 99), "路人", f"插话{idx}")
             w.thoughts.append(m.Verdict([], "", [], "reply", 0, f"内心想法{idx}"))
             w.waits.append(5.0)
-            plugin1._archive_chain(m.merge_key(ev), w, event=ev)
+            plugin1._archive_chain(m.merge_key(who_ev), w, event=who_ev)
         await plugin1.terminate()
 
         # Simulate restart: new plugin instance reads persisted DB
@@ -1748,14 +1760,19 @@ async def test_thought_history_persistence_and_trimming(m) -> None:
             history_db_path=db_file,
         )
         assert plugin2.last_chain == {}
-        res = plugin2.api_records(session_key=m.merge_key(ev))
+        # Group messages from different members share ONE group roll and trim to 2
+        res = plugin2.api_records(session_key=ev.unified_msg_origin)
         assert res["total"] == 2
         assert [r["messages"][0] for r in res["records"]] == ["消息2", "消息1"]
+        assert [r["sender_label"] for r in res["records"]] == ["阿强", "小李"]
         assert res["records"][0]["ambient"] == ["路人：插话2"]
         assert "reply_text" not in res["records"][0]
+        # Busy group NEVER evicts private chat roll (per-session quota)
+        priv_res = plugin2.api_records(session_key=m.merge_key(ev_priv))
+        assert priv_res["total"] == 1 and priv_res["records"][0]["messages"] == ["私聊问候"]
 
         # Chat query falls back to persisted DB after restart
-        ev_q = FakeEvent(umo="aiocqhttp:GroupMessage:200", sender="u9", text="/思维链")
+        ev_q = FakeEvent(umo="aiocqhttp:GroupMessage:200", sender="u9", private=False, text="/思维链")
         ev_q.plain_result = lambda txt: txt
         shown = [r async for r in plugin2.handle_thought_command(ev_q)]
         assert len(shown) == 1 and "内心想法2" in shown[0]
@@ -1812,11 +1829,15 @@ async def test_webui_api_and_legacy_fallback(m) -> None:
 
     only_ignore = plugin.api_records(action="ignore")
     assert only_ignore["total"] == 1 and only_ignore["records"][0]["final_action"] == "ignore"
+    assert only_ignore["records"][0]["sender_label"] == "老王"
 
     searched = plugin.api_records(query="吃饭")
     assert searched["total"] == 1 and searched["records"][0]["session_key"] == m.merge_key(ev1)
 
-    cleared_one = plugin.api_clear(session_key=m.merge_key(ev2))
+    by_sender = plugin.api_records(query="老王")
+    assert by_sender["total"] == 1 and by_sender["records"][0]["session_key"] == ev2.unified_msg_origin
+
+    cleared_one = plugin.api_clear(session_key=ev2.unified_msg_origin)
     assert cleared_one["deleted"] == 1
     assert plugin.api_sessions()["stats"]["total_records"] == 1
 

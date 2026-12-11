@@ -95,7 +95,7 @@
 | `allow_ignore` | `off` | 是否允许遇到纯水话/结束语时已读不回：`off`（关闭）/ `group`（仅群聊）/ `both`（全部） |
 | `thought_cmd_trigger` | `思维链,thoughts,思考链` | 自定义查看思维链的聊天触发词（逗号分隔多个）；留空则关闭聊天指令 |
 | `thought_cmd_permission` | `all` | 聊天指令权限：`all`（所有用户，默认）/ `admin`（仅管理员）/ `private`（仅私聊）/ `off`（关闭） |
-| `thought_history_limit` | `300` | SQLite 持久化的思维链最大条数（超出自动清理旧记录；`0` 为仅内存不落盘） |
+| `thought_history_limit` | `100` | 单卷胶片（单个私聊用户或单个群聊）各自独立保留的最大思考帧数，互不挤压；`0` 为仅内存不落盘 |
 
 </details>
 

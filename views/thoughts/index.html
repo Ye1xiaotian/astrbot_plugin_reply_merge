@@ -11,6 +11,7 @@
     html, body {
       margin: 0;
       padding: 0;
+      width: 100%;
       height: 100%;
       overflow: hidden;
       -webkit-font-smoothing: antialiased;
@@ -25,9 +26,10 @@
       --mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
 
       /* Locked darkroom architecture (0px shift across skins) */
-      --topbar-h: 54px;
-      --filmstrip-h: 138px;
-      --plate-max-w: 780px;
+      --topbar-h: 50px;
+      --rail-w: 218px;
+      --filmstrip-h: 122px;
+      --plate-max-w: 760px;
     }
 
     /* =====================================================================
@@ -35,13 +37,14 @@
        ===================================================================== */
     html[data-style="serene"] {
       --bg: #090d12;
-      --bg-ambient: radial-gradient(740px 440px at 50% 42%, rgba(223, 192, 147, 0.068), transparent 72%),
-                    radial-gradient(560px 360px at 18% 12%, rgba(102, 134, 168, 0.04), transparent 70%),
-                    radial-gradient(560px 360px at 84% 78%, rgba(223, 192, 147, 0.038), transparent 72%);
-      --bar-bg: rgba(9, 13, 18, 0.84);
-      --strip-bg: rgba(7, 10, 14, 0.9);
+      --bg-ambient: radial-gradient(740px 440px at 56% 42%, rgba(223, 192, 147, 0.068), transparent 72%),
+                    radial-gradient(520px 360px at 18% 14%, rgba(102, 134, 168, 0.04), transparent 70%),
+                    radial-gradient(560px 360px at 86% 78%, rgba(223, 192, 147, 0.038), transparent 72%);
+      --bar-bg: rgba(9, 13, 18, 0.88);
+      --rail-bg: rgba(8, 12, 17, 0.82);
+      --strip-bg: rgba(7, 10, 14, 0.92);
       --frame-bg: rgba(16, 22, 30, 0.72);
-      --frame-active-bg: rgba(25, 31, 40, 0.94);
+      --frame-active-bg: rgba(25, 31, 40, 0.95);
       --surface-solid: #111720;
       --border: rgba(223, 192, 147, 0.1);
       --border-strong: rgba(223, 192, 147, 0.28);
@@ -60,11 +63,11 @@
       --danger: #d98282;
       --danger-soft: rgba(217, 130, 130, 0.14);
       --live: #9dc5b0;
-      --sprocket: rgba(223, 192, 147, 0.11);
+      --sprocket: rgba(223, 192, 147, 0.12);
 
       --prose-font: var(--serif);
-      --prose-size: 17px;
-      --prose-lh: 2.02;
+      --prose-size: 16.5px;
+      --prose-lh: 1.98;
       --prose-ls: 0.03em;
 
       --loupe-bg: radial-gradient(460px 300px at 35% 24%, rgba(223, 192, 147, 0.18), transparent 74%), #16130f;
@@ -91,6 +94,7 @@
       --bg: #050505;
       --bg-ambient: none;
       --bar-bg: rgba(5, 5, 5, 0.94);
+      --rail-bg: #070707;
       --strip-bg: #070707;
       --frame-bg: #0c0c0c;
       --frame-active-bg: #121212;
@@ -112,11 +116,11 @@
       --danger: #ff453a;
       --danger-soft: rgba(255, 69, 58, 0.15);
       --live: #d4ff00;
-      --sprocket: rgba(255, 255, 255, 0.12);
+      --sprocket: rgba(255, 255, 255, 0.13);
 
       --prose-font: var(--sans);
-      --prose-size: 16px;
-      --prose-lh: 1.88;
+      --prose-size: 15.5px;
+      --prose-lh: 1.86;
       --prose-ls: 0.006em;
 
       --loupe-bg: #d4ff00;
@@ -177,25 +181,28 @@
     }
 
     /* =====================================================================
-       DARKROOM SHELL: TOP BAR + LIGHT TABLE + 35MM FILM STRIP
+       LOCKED VIEWPORT SHELL (prevents bottom 35mm strip clipping)
        ===================================================================== */
     .darkroom {
       position: relative;
       z-index: 1;
+      width: 100%;
       height: 100%;
+      max-height: 100vh;
       display: flex;
       flex-direction: column;
+      overflow: hidden;
     }
 
-    /* 1. Top Darkroom Bar (locked 54px, zero layout shift) */
+    /* 1. Top Darkroom Bar */
     .topbar {
       height: var(--topbar-h);
       flex-shrink: 0;
       display: grid;
       grid-template-columns: auto 1fr auto;
       align-items: center;
-      gap: 20px;
-      padding: 0 24px;
+      gap: 18px;
+      padding: 0 20px;
       background: var(--bar-bg);
       backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--line-faint);
@@ -208,6 +215,22 @@
       gap: 10px;
       min-width: 0;
     }
+
+    .btn-rail-toggle {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--ctrl-radius);
+      background: transparent;
+      color: var(--text-2);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.2s, color 0.2s, background-color 0.2s, border-radius 0.28s;
+    }
+    .btn-rail-toggle:hover { border-color: var(--border-strong); color: var(--text); background: var(--accent-faint); }
 
     .safelight {
       width: 7px;
@@ -245,31 +268,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 12px;
       min-width: 0;
     }
-
-    .session-select {
-      appearance: none;
-      height: 28px;
-      max-width: 190px;
-      padding: 0 24px 0 10px;
-      border: 1px solid var(--border);
-      border-radius: var(--ctrl-radius);
-      background: transparent;
-      color: var(--text-2);
-      font-family: var(--sans);
-      font-size: 11.5px;
-      cursor: pointer;
-      outline: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%238a99ab' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 8px center;
-      transition: border-color 0.2s, color 0.2s, border-radius 0.28s;
-    }
-
-    .session-select:hover, .session-select:focus { border-color: var(--border-strong); color: var(--text); }
-    .session-select option { background: var(--surface-solid); color: var(--text); }
 
     .filter-pills {
       display: inline-flex;
@@ -296,7 +297,7 @@
 
     .search-wrap {
       position: relative;
-      width: 156px;
+      width: 170px;
     }
 
     .search-icon {
@@ -334,7 +335,7 @@
 
     .btn {
       appearance: none;
-      height: 29px;
+      height: 28px;
       padding: 0 10px;
       border: 1px solid var(--border);
       border-radius: var(--ctrl-radius);
@@ -359,7 +360,7 @@
     .btn-loupe { width: 92px; }
     .btn-loupe.is-on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-bright); }
     .btn-live  { width: 62px; }
-    .btn-icon  { width: 29px; padding: 0; }
+    .btn-icon  { width: 28px; padding: 0; }
     .btn-clear { width: 48px; }
     .btn-clear:hover { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
 
@@ -377,7 +378,7 @@
 
     .banner-error {
       position: fixed;
-      top: 64px;
+      top: 58px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 50;
@@ -392,8 +393,188 @@
     }
 
     /* =====================================================================
-       2. CENTER DARKROOM LIGHT TABLE (NO CARD BOX, PURE FRAMED PROJECTION)
+       2. WORKSPACE: LEFT FILM ARCHIVE RAIL + RIGHT LIGHT TABLE & FILM STRIP
        ===================================================================== */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Left Darkroom Film Archive Rail (zero avatars, zero chat previews) */
+    .archive-rail {
+      width: var(--rail-w);
+      flex-shrink: 0;
+      background: var(--rail-bg);
+      border-right: 1px solid var(--line-faint);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      transition: width 0.28s var(--ease-out), opacity 0.22s ease, background-color 0.35s ease, border-color 0.35s ease;
+      overflow: hidden;
+    }
+
+    .archive-rail.is-collapsed {
+      width: 0;
+      border-right-color: transparent;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .rail-head {
+      padding: 12px 12px 10px;
+      border-bottom: 1px solid var(--line-faint);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      flex-shrink: 0;
+    }
+
+    .rail-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: var(--text-3);
+    }
+
+    .rail-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3px;
+    }
+
+    .rail-tab {
+      appearance: none;
+      height: 24px;
+      border: 1px solid transparent;
+      border-radius: var(--ctrl-radius);
+      background: transparent;
+      color: var(--text-3);
+      font-size: 11px;
+      cursor: pointer;
+      transition: color 0.18s, background-color 0.18s, border-color 0.18s, border-radius 0.28s;
+    }
+
+    .rail-tab:hover { color: var(--text-2); }
+    .rail-tab.active { color: var(--accent-bright); background: var(--accent-faint); border-color: var(--border); }
+
+    .rail-search {
+      width: 100%;
+      height: 26px;
+      padding: 0 2px;
+      border: none;
+      border-bottom: 1px solid var(--line-faint);
+      background: transparent;
+      color: var(--text);
+      font-size: 11.5px;
+      outline: none;
+    }
+    .rail-search::placeholder { color: var(--text-3); }
+    .rail-search:focus { border-bottom-color: var(--accent); }
+
+    .rail-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px 8px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .rail-section {
+      padding: 10px 8px 4px;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      color: var(--text-3);
+      text-transform: uppercase;
+    }
+
+    .roll-item {
+      appearance: none;
+      position: relative;
+      width: 100%;
+      padding: 8px 10px 8px 13px;
+      border: 1px solid transparent;
+      border-radius: var(--frame-radius);
+      background: transparent;
+      color: var(--text-2);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: background-color 0.18s, border-color 0.18s, color 0.18s;
+    }
+
+    .roll-item::before {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 2px;
+      height: 0;
+      border-radius: 2px;
+      background: var(--accent);
+      transition: height 0.22s var(--ease-out);
+    }
+
+    .roll-item:hover {
+      background: var(--accent-faint);
+      color: var(--text);
+    }
+
+    .roll-item.active {
+      background: var(--accent-faint);
+      border-color: var(--border);
+      color: var(--accent-bright);
+    }
+
+    .roll-item.active::before { height: 14px; }
+
+    .roll-name {
+      font-size: 12.5px;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .roll-count {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--text-3);
+      flex-shrink: 0;
+    }
+
+    .roll-item.active .roll-count { color: var(--accent); }
+
+    .rail-empty {
+      padding: 24px 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--text-3);
+    }
+
+    /* Right Main Darkroom Stage Column */
+    .stage-column {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Central Darkroom Light Table */
     .light-table {
       position: relative;
       flex: 1;
@@ -401,21 +582,20 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 28px 64px;
+      padding: 18px 52px;
       overflow: hidden;
     }
 
-    /* Subtle side navigation arrows */
     .nav-arrow {
       position: absolute;
       top: 50%;
       transform: translateY(-50%);
-      width: 40px;
-      height: 72px;
+      width: 36px;
+      height: 68px;
       border: none;
       background: transparent;
       color: var(--text-3);
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 300;
       cursor: pointer;
       display: flex;
@@ -429,12 +609,11 @@
 
     .nav-arrow:hover:not(:disabled) { opacity: 1; color: var(--accent-bright); }
     .nav-arrow:disabled { opacity: 0.08; cursor: default; }
-    .nav-prev { left: 16px; }
-    .nav-next { right: 16px; }
+    .nav-prev { left: 10px; }
+    .nav-next { right: 10px; }
     .nav-prev:hover:not(:disabled) { transform: translateY(-50%) translateX(-2px); }
     .nav-next:hover:not(:disabled) { transform: translateY(-50%) translateX(2px); }
 
-    /* Optical Exposure Frame (corner registration marks only, no boxy border) */
     .exposure-plate {
       position: relative;
       width: 100%;
@@ -442,14 +621,13 @@
       max-height: 100%;
       display: flex;
       flex-direction: column;
-      padding: 28px 38px 26px;
+      padding: 22px 32px 20px;
     }
 
-    /* 4 precision darkroom corner marks */
     .corner {
       position: absolute;
-      width: 14px;
-      height: 14px;
+      width: 13px;
+      height: 13px;
       pointer-events: none;
       border-color: var(--corner);
       border-style: solid;
@@ -461,7 +639,6 @@
     .corner.bl { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
     .corner.br { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
 
-    /* Developing photo animation */
     .exposure-content {
       display: flex;
       flex-direction: column;
@@ -471,13 +648,13 @@
     }
 
     .exposure-content.is-developing {
-      animation: photo-develop 0.62s var(--ease-out) forwards;
+      animation: photo-develop 0.58s var(--ease-out) forwards;
     }
 
     @keyframes photo-develop {
       0% {
         opacity: 0;
-        filter: blur(5px) brightness(0.72);
+        filter: blur(5px) brightness(0.74);
         transform: scale(0.992);
       }
       100% {
@@ -487,16 +664,15 @@
       }
     }
 
-    /* Top film edge imprint inside light table */
     .plate-imprint {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      margin-bottom: 22px;
+      gap: 12px;
+      margin-bottom: 18px;
       font-family: var(--mono);
       font-size: 11px;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.08em;
       color: var(--text-3);
       flex-shrink: 0;
     }
@@ -504,7 +680,7 @@
     .imprint-left {
       display: inline-flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       min-width: 0;
     }
 
@@ -524,10 +700,18 @@
       white-space: nowrap;
     }
 
+    .imprint-sender {
+      font-family: var(--sans);
+      font-size: 11.5px;
+      color: var(--accent);
+      opacity: 0.85;
+      flex-shrink: 0;
+    }
+
     .imprint-right {
       display: inline-flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-shrink: 0;
     }
 
@@ -541,46 +725,46 @@
     .imprint-badge.ignore { background: var(--mist-soft); color: var(--mist); }
     .imprint-badge.fallback { background: var(--danger-soft); color: var(--danger); }
 
-    /* Mode 1: Open Darkroom Developing Print (quiet direct reading) */
+    /* Mode 1: Open Darkroom Print */
     .print-body {
       overflow-y: auto;
       padding-right: 6px;
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      gap: 20px;
     }
 
     .negative-whisper {
       display: flex;
       flex-direction: column;
       gap: 5px;
-      padding-left: 16px;
+      padding-left: 15px;
       border-left: 1px solid var(--border-strong);
     }
 
     .micro-kicker {
       font-family: var(--mono);
       font-size: 9.5px;
-      letter-spacing: 0.18em;
+      letter-spacing: 0.16em;
       text-transform: uppercase;
       color: var(--text-3);
-      margin-bottom: 3px;
+      margin-bottom: 2px;
     }
 
     .whisper-line {
       color: var(--text-outer);
       font-size: 13.5px;
-      line-height: 1.75;
+      line-height: 1.72;
       white-space: pre-wrap;
       word-break: break-word;
     }
 
     .ambient-whisper {
-      margin-top: 5px;
+      margin-top: 4px;
       font-size: 12px;
       font-style: italic;
       color: var(--text-3);
-      line-height: 1.65;
+      line-height: 1.6;
     }
 
     .light-rule {
@@ -594,13 +778,13 @@
     .developed-thoughts {
       display: flex;
       flex-direction: column;
-      gap: 22px;
+      gap: 18px;
     }
 
     .thought-passage {
       display: grid;
-      grid-template-columns: 28px minmax(0, 1fr);
-      gap: 16px;
+      grid-template-columns: 26px minmax(0, 1fr);
+      gap: 14px;
       align-items: baseline;
     }
 
@@ -617,7 +801,7 @@
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .passage-text {
@@ -641,8 +825,8 @@
     .loupe-stage {
       position: relative;
       cursor: none;
-      min-height: 240px;
-      max-height: calc(100vh - 310px);
+      min-height: 210px;
+      max-height: calc(100vh - 280px);
       overflow: hidden;
       border-radius: var(--frame-radius);
     }
@@ -650,19 +834,19 @@
     .loupe-stage.is-locked { cursor: pointer; }
 
     .loupe-surface {
-      padding: 12px 4px 16px;
-      min-height: 240px;
+      padding: 10px 4px 14px;
+      min-height: 210px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 28px;
+      gap: 24px;
     }
 
     .loupe-cue {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-top: 14px;
+      padding-top: 12px;
       border-top: 1px solid var(--line-faint);
       font-family: var(--mono);
       font-size: 10.5px;
@@ -675,7 +859,7 @@
     .loupe-reveal {
       position: absolute;
       inset: 0;
-      padding: 18px 20px 20px;
+      padding: 16px 18px 18px;
       background: var(--loupe-bg);
       color: var(--loupe-text);
       clip-path: circle(0px at var(--lx, -240px) var(--ly, -240px));
@@ -683,7 +867,7 @@
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
     }
 
     .loupe-reveal .micro-kicker,
@@ -693,9 +877,7 @@
       opacity: 1;
     }
 
-    .loupe-reveal .passage-text {
-      color: var(--loupe-text);
-    }
+    .loupe-reveal .passage-text { color: var(--loupe-text); }
 
     .loupe-stage.is-locked .loupe-reveal {
       position: relative;
@@ -703,22 +885,21 @@
       transition: clip-path 0.56s var(--ease-out);
       border: 1px solid var(--border);
       border-radius: var(--frame-radius);
-      margin-top: 14px;
+      margin-top: 12px;
     }
 
     .loupe-stage.is-unlocking .loupe-reveal {
       transition: clip-path 0.36s var(--ease-out);
     }
 
-    /* Real Darkroom Optical Loupe Ring */
     .optical-loupe {
       position: absolute;
       top: 0;
       left: 0;
-      width: 280px;
-      height: 280px;
-      margin-left: -140px;
-      margin-top: -140px;
+      width: 268px;
+      height: 268px;
+      margin-left: -134px;
+      margin-top: -134px;
       border-radius: 50%;
       pointer-events: none;
       opacity: 0;
@@ -731,7 +912,6 @@
 
     .optical-loupe.is-active { opacity: 1; }
 
-    /* Crosshair & telemetry only visible in TE skin */
     .optical-loupe::before,
     .optical-loupe::after {
       content: "";
@@ -759,17 +939,16 @@
       opacity: var(--crosshair-opacity);
     }
 
-    /* Empty darkroom state */
     .empty-darkroom {
       text-align: center;
-      padding: 40px 20px;
+      padding: 32px 20px;
       color: var(--text-3);
     }
 
     .empty-darkroom h3 {
       margin: 0 0 10px;
       font-family: var(--prose-font);
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 500;
       letter-spacing: 0.1em;
       color: var(--text);
@@ -779,11 +958,11 @@
       margin: 0 auto;
       max-width: 360px;
       font-size: 13px;
-      line-height: 1.85;
+      line-height: 1.8;
     }
 
     /* =====================================================================
-       3. BOTTOM 35MM HORIZONTAL FILM STRIP (NO MESSAGE LIST!)
+       3. BOTTOM 35MM HORIZONTAL FILM STRIP WITH DATE JUMP & MARKERS
        ===================================================================== */
     .filmstrip-dock {
       height: var(--filmstrip-h);
@@ -797,21 +976,74 @@
       transition: background-color 0.35s ease, border-color 0.35s ease;
     }
 
-    /* Top & bottom 35mm sprocket perforations */
+    /* Compact meta & date-jump bar hovering directly above sprockets */
+    .film-meta-bar {
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      top: -26px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .date-jumps {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      pointer-events: auto;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .date-jumps::-webkit-scrollbar { display: none; }
+
+    .date-chip {
+      appearance: none;
+      height: 20px;
+      padding: 0 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--ctrl-radius);
+      background: var(--bar-bg);
+      color: var(--text-3);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: color 0.18s, border-color 0.18s, background-color 0.18s;
+    }
+
+    .date-chip:hover, .date-chip.active {
+      color: var(--accent-bright);
+      border-color: var(--border-strong);
+      background: var(--accent-faint);
+    }
+
+    .film-status {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--text-3);
+      white-space: nowrap;
+      margin-left: auto;
+    }
+
     .sprockets {
-      height: 14px;
+      height: 11px;
       flex-shrink: 0;
       background-image: repeating-linear-gradient(
         to right,
         transparent 0px,
         transparent 10px,
         var(--sprocket) 10px,
-        var(--sprocket) 19px,
-        transparent 19px,
-        transparent 32px
+        var(--sprocket) 18px,
+        transparent 18px,
+        transparent 30px
       );
       background-position: center;
-      background-size: 32px 6px;
+      background-size: 30px 5px;
       background-repeat: repeat-x;
     }
 
@@ -820,7 +1052,6 @@
       min-height: 0;
       display: flex;
       align-items: center;
-      position: relative;
       overflow: hidden;
     }
 
@@ -829,8 +1060,8 @@
       height: 100%;
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 0 28px;
+      gap: 9px;
+      padding: 0 20px;
       overflow-x: auto;
       overflow-y: hidden;
       scroll-behavior: smooth;
@@ -839,13 +1070,32 @@
 
     .filmstrip-track::-webkit-scrollbar { display: none; }
 
-    /* Single 35mm Contact-Sheet Frame */
+    /* Vertical date divider inside 35mm strip */
+    .film-date-sep {
+      flex: 0 0 auto;
+      height: 68px;
+      padding: 0 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: var(--accent);
+      opacity: 0.65;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      letter-spacing: 0.08em;
+      writing-mode: vertical-rl;
+      border-left: 1px solid var(--border);
+      user-select: none;
+    }
+
     .film-frame {
       appearance: none;
       position: relative;
-      flex: 0 0 132px;
-      height: 82px;
-      padding: 8px 10px 7px;
+      flex: 0 0 124px;
+      height: 74px;
+      padding: 7px 9px 6px;
       border: 1px solid var(--border);
       border-radius: var(--frame-radius);
       background: var(--frame-bg);
@@ -855,7 +1105,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: transform 0.26s var(--ease-out), border-color 0.24s, background-color 0.24s, box-shadow 0.24s;
+      transition: transform 0.24s var(--ease-out), border-color 0.22s, background-color 0.22s, box-shadow 0.22s;
     }
 
     .film-frame:hover {
@@ -866,8 +1116,8 @@
     .film-frame.active {
       background: var(--frame-active-bg);
       border-color: var(--accent);
-      box-shadow: 0 0 22px var(--accent-soft);
-      transform: translateY(-3px);
+      box-shadow: 0 0 18px var(--accent-soft);
+      transform: translateY(-2px);
     }
 
     .film-frame.is-ignore .wave-bar { background: var(--mist); }
@@ -885,21 +1135,20 @@
 
     .film-frame.active .frame-no { color: var(--accent-bright); font-weight: 600; }
 
-    /* Abstract thought-rhythm light bars (no cluttered text preview) */
     .frame-wave {
       display: flex;
       align-items: flex-end;
       gap: 3px;
-      height: 22px;
-      padding: 2px 0;
+      height: 19px;
+      padding: 1px 0;
     }
 
     .wave-bar {
-      width: 3px;
+      width: 2.5px;
       border-radius: 2px;
       background: var(--accent);
       opacity: 0.34;
-      transition: opacity 0.24s;
+      transition: opacity 0.22s;
     }
 
     .film-frame.active .wave-bar,
@@ -916,35 +1165,23 @@
     .film-frame.active .frame-foot { color: var(--text-2); }
 
     .film-more {
-      flex: 0 0 108px;
-      height: 82px;
+      flex: 0 0 100px;
+      height: 74px;
       border: 1px dashed var(--border-strong);
       border-radius: var(--frame-radius);
       background: transparent;
       color: var(--text-2);
-      font-size: 11px;
+      font-size: 10.5px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      gap: 3px;
       transition: border-color 0.2s, color 0.2s, background-color 0.2s;
     }
 
     .film-more:hover { border-color: var(--accent); color: var(--accent-bright); background: var(--accent-faint); }
-
-    /* Bottom tiny telemetry strip */
-    .film-status {
-      position: absolute;
-      right: 24px;
-      top: -26px;
-      font-family: var(--mono);
-      font-size: 10px;
-      letter-spacing: 0.08em;
-      color: var(--text-3);
-      pointer-events: none;
-    }
 
     .spin { animation: spin 0.75s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
@@ -980,7 +1217,7 @@
 
     .toast {
       position: fixed;
-      bottom: 156px;
+      bottom: 142px;
       left: 50%;
       transform: translateX(-50%) translateY(10px);
       z-index: 80;
@@ -1004,9 +1241,9 @@
 
     @media (max-width: 960px) {
       .brand-tag, .search-wrap, .film-status { display: none; }
-      .topbar { padding: 0 14px; gap: 10px; }
-      .light-table { padding: 18px 20px; }
-      .exposure-plate { padding: 20px 22px; }
+      .archive-rail { width: 176px; }
+      .light-table { padding: 14px 18px; }
+      .exposure-plate { padding: 16px 18px; }
       .nav-arrow { display: none; }
     }
 
@@ -1027,15 +1264,17 @@
     <!-- 1. Top Darkroom Bar -->
     <header class="topbar">
       <div class="brand">
+        <button class="btn-rail-toggle" id="btnToggleRail" type="button" title="展开/收起左侧胶卷柜" aria-label="展开或收起胶卷柜">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/>
+          </svg>
+        </button>
         <span class="safelight" aria-hidden="true"></span>
         <span class="brand-title">内心剧场</span>
         <span class="brand-tag" id="brandTag">DARKROOM · LIGHT TABLE</span>
       </div>
 
       <div class="console">
-        <select class="session-select" id="sessionSelect" aria-label="选择会话">
-          <option value="">全部胶卷</option>
-        </select>
         <div class="filter-pills" id="actionTabs">
           <button class="pill active" data-action="" type="button">全部</button>
           <button class="pill" data-action="ignore" type="button">已读不回</button>
@@ -1045,7 +1284,7 @@
           <svg class="search-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
           </svg>
-          <input class="search-input" id="searchInput" type="search" placeholder="检索原话或心念..." />
+          <input class="search-input" id="searchInput" type="search" placeholder="检索原话、心念或群友..." />
         </div>
       </div>
 
@@ -1068,42 +1307,66 @@
 
     <div class="banner-error" id="errorBanner"></div>
 
-    <!-- 2. Central Darkroom Light Table -->
-    <main class="light-table" id="lightTable">
-      <button class="nav-arrow nav-prev" id="btnPrevFrame" type="button" title="上一帧（←）" aria-label="上一帧">‹</button>
-
-      <section class="exposure-plate" aria-live="polite">
-        <span class="corner tl" aria-hidden="true"></span>
-        <span class="corner tr" aria-hidden="true"></span>
-        <span class="corner bl" aria-hidden="true"></span>
-        <span class="corner br" aria-hidden="true"></span>
-        <div class="exposure-content" id="exposureContent">
-          <div class="empty-darkroom">
-            <h3>正在点亮暗房看片台…</h3>
-            <p>正在读取持久化胶片档案</p>
+    <!-- 2. Workspace: Left Film Archive Rail + Right Stage Column -->
+    <div class="workspace">
+      <aside class="archive-rail" id="archiveRail" aria-label="暗房胶卷柜">
+        <div class="rail-head">
+          <div class="rail-title-row">
+            <span>FILM ARCHIVE</span>
+            <span id="railTotalCount">0 卷</span>
           </div>
+          <div class="rail-tabs" id="rollScopeTabs">
+            <button class="rail-tab active" data-scope="all" type="button">全部</button>
+            <button class="rail-tab" data-scope="private" type="button">私聊</button>
+            <button class="rail-tab" data-scope="group" type="button">群聊</button>
+          </div>
+          <input class="rail-search" id="rollSearchInput" type="search" placeholder="筛选胶卷名..." />
         </div>
-      </section>
+        <div class="rail-list" id="rollList"></div>
+      </aside>
 
-      <button class="nav-arrow nav-next" id="btnNextFrame" type="button" title="下一帧（→）" aria-label="下一帧">›</button>
-    </main>
+      <div class="stage-column">
+        <!-- Central Darkroom Light Table -->
+        <main class="light-table" id="lightTable">
+          <button class="nav-arrow nav-prev" id="btnPrevFrame" type="button" title="上一帧（←）" aria-label="上一帧">‹</button>
 
-    <!-- 3. Bottom 35mm Horizontal Film Strip -->
-    <footer class="filmstrip-dock" aria-label="35mm 胶片时间卷">
-      <div class="film-status" id="filmStatus">0 帧 · 省下 0 次调用 · ← / → 切帧</div>
-      <div class="sprockets" aria-hidden="true"></div>
-      <div class="filmstrip-track-wrap">
-        <div class="filmstrip-track" id="filmTrack"></div>
+          <section class="exposure-plate" aria-live="polite">
+            <span class="corner tl" aria-hidden="true"></span>
+            <span class="corner tr" aria-hidden="true"></span>
+            <span class="corner bl" aria-hidden="true"></span>
+            <span class="corner br" aria-hidden="true"></span>
+            <div class="exposure-content" id="exposureContent">
+              <div class="empty-darkroom">
+                <h3>正在点亮暗房看片台…</h3>
+                <p>正在读取持久化胶片档案</p>
+              </div>
+            </div>
+          </section>
+
+          <button class="nav-arrow nav-next" id="btnNextFrame" type="button" title="下一帧（→）" aria-label="下一帧">›</button>
+        </main>
+
+        <!-- Bottom 35mm Horizontal Film Strip -->
+        <footer class="filmstrip-dock" aria-label="35mm 胶片时间卷">
+          <div class="film-meta-bar">
+            <div class="date-jumps" id="dateJumps"></div>
+            <div class="film-status" id="filmStatus">0 帧 · 省下 0 次调用 · ← / → 切帧</div>
+          </div>
+          <div class="sprockets" aria-hidden="true"></div>
+          <div class="filmstrip-track-wrap">
+            <div class="filmstrip-track" id="filmTrack"></div>
+          </div>
+          <div class="sprockets" aria-hidden="true"></div>
+        </footer>
       </div>
-      <div class="sprockets" aria-hidden="true"></div>
-    </footer>
+    </div>
   </div>
 
   <!-- Confirm clear modal -->
   <div class="modal-backdrop" id="clearModal" role="dialog" aria-modal="true">
     <div class="modal-card">
       <h4 class="modal-title" id="clearModalTitle">清空暗房胶片档案？</h4>
-      <p class="modal-desc" id="clearModalDesc">此操作将永久删除当前范围的持久化思考记录，无法撤销。</p>
+      <p class="modal-desc" id="clearModalDesc">此操作将永久删除当前胶卷的持久化思考记录，无法撤销。</p>
       <div class="modal-actions">
         <button class="btn" id="btnCancelClear" type="button">取消</button>
         <button class="btn btn-clear" id="btnConfirmClear" type="button" style="width:auto;padding:0 14px;border-color:var(--danger);color:var(--danger);">确认清空</button>
@@ -1129,6 +1392,9 @@
       const state = {
         style: savedStyle === "te" ? "te" : "serene",
         loupeMode: savedLoupe,
+        railCollapsed: false,
+        rollScope: "all", // all | private | group
+        rollQuery: "",
         lockedIds: new Set(),
         sessions: [],
         stats: { total_records: 0, total_messages: 0, saved_calls: 0, ignore_count: 0, avg_wait: 0 },
@@ -1136,7 +1402,7 @@
         total: 0,
         activeIndex: 0,
         activeRecordId: null,
-        limit: 40,
+        limit: 60,
         offset: 0,
         sessionKey: "",
         action: "",
@@ -1161,6 +1427,8 @@
         loupeBtn.textContent = state.loupeMode
           ? (state.style === "serene" ? "暖光放大镜" : "X-RAY 镜")
           : "暗房显影";
+
+        $("archiveRail").classList.toggle("is-collapsed", state.railCollapsed);
 
         try {
           localStorage.setItem(STORAGE_STYLE_KEY, state.style);
@@ -1206,6 +1474,15 @@
         return String(text || "").split(/\r?\n/).map(stripOuterPair).filter(Boolean).join("\n");
       }
 
+      function shortRollName(label) {
+        return String(label || "").replace(/^私聊\s*·\s*/, "").trim() || label || "未命名胶卷";
+      }
+
+      function extractDateTag(timeStr) {
+        const s = String(timeStr || "").trim();
+        return s.includes(" ") ? s.split(" ")[0] : "";
+      }
+
       let toastTimer = null;
       function showToast(msg) {
         const el = $("toast");
@@ -1222,22 +1499,84 @@
       }
 
       function renderStatus() {
-        const total = state.stats.total_records || 0;
         const saved = state.stats.saved_calls || 0;
-        $("filmStatus").textContent = `${total} 帧 · 省下 ${saved} 次调用 · ← / → 切帧`;
+        const currentScopeCount = state.total || 0;
+        $("filmStatus").textContent = `${currentScopeCount} 帧 · 省下 ${saved} 次调用 · ← / → 切帧`;
       }
 
-      function renderSessions() {
-        const sel = $("sessionSelect");
-        const total = state.stats.total_records || 0;
-        let html = `<option value="">全部胶卷（${total}）</option>`;
-        for (const s of state.sessions) {
-          const selected = state.sessionKey === s.session_key ? "selected" : "";
-          const count = s.count != null ? ` · ${s.count}` : "";
-          html += `<option value="${escapeHtml(s.session_key)}" ${selected}>${escapeHtml(s.session_label || s.session_key)}${count}</option>`;
+      /* Render Left Film Archive Rail (grouped cleanly into Private & Group rolls) */
+      function renderArchiveRail() {
+        const list = $("rollList");
+        $("railTotalCount").textContent = `${state.sessions.length} 卷`;
+
+        const q = state.rollQuery.toLowerCase();
+        const filtered = state.sessions.filter((s) => {
+          if (state.rollScope === "private" && s.is_group) return false;
+          if (state.rollScope === "group" && !s.is_group) return false;
+          if (q && !String(s.session_label || s.session_key).toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        const privates = filtered.filter((s) => !s.is_group);
+        const groups = filtered.filter((s) => s.is_group);
+
+        let html = "";
+        if (!q && state.rollScope === "all") {
+          const allActive = state.sessionKey === "" ? "active" : "";
+          html += `
+            <button class="roll-item ${allActive}" type="button" data-key="">
+              <span class="roll-name">全部胶卷</span>
+              <span class="roll-count">${state.stats.total_records || 0}</span>
+            </button>
+          `;
         }
-        sel.innerHTML = html;
-        sel.value = state.sessionKey;
+
+        if (privates.length) {
+          html += `<div class="rail-section">私聊胶卷 · PRIVATE</div>`;
+          for (const s of privates) {
+            const active = state.sessionKey === s.session_key ? "active" : "";
+            const count = s.record_count ?? s.count ?? 0;
+            html += `
+              <button class="roll-item ${active}" type="button" data-key="${escapeHtml(s.session_key)}" title="${escapeHtml(s.session_label)}">
+                <span class="roll-name">${escapeHtml(shortRollName(s.session_label))}</span>
+                <span class="roll-count">${count}</span>
+              </button>
+            `;
+          }
+        }
+
+        if (groups.length) {
+          html += `<div class="rail-section">群聊胶卷 · GROUP</div>`;
+          for (const s of groups) {
+            const active = state.sessionKey === s.session_key ? "active" : "";
+            const count = s.record_count ?? s.count ?? 0;
+            html += `
+              <button class="roll-item ${active}" type="button" data-key="${escapeHtml(s.session_key)}" title="${escapeHtml(s.session_label)}">
+                <span class="roll-name">${escapeHtml(s.session_label || s.session_key)}</span>
+                <span class="roll-count">${count}</span>
+              </button>
+            `;
+          }
+        }
+
+        if (!privates.length && !groups.length && (q || state.rollScope !== "all")) {
+          html += `<div class="rail-empty">当前分类下暂无胶卷</div>`;
+        }
+
+        list.innerHTML = html;
+        list.querySelectorAll(".roll-item").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const key = btn.getAttribute("data-key") || "";
+            if (state.sessionKey === key) return;
+            state.sessionKey = key;
+            state.offset = 0;
+            state.activeIndex = 0;
+            state.activeRecordId = null;
+            state.lastSignature = "";
+            renderArchiveRail();
+            loadRecords(false, false).catch((err) => showError(`切换胶卷失败：${err?.message || err}`));
+          });
+        });
       }
 
       function formatThoughtBody(t) {
@@ -1259,16 +1598,14 @@
         return "";
       }
 
-      /* Generate deterministic subtle waveform bars for each 35mm frame */
       function buildWaveBars(r) {
         const thoughts = Array.isArray(r.thoughts) ? r.thoughts : [];
         const seed = Number(r.id || 1) + thoughts.length * 7;
         const bars = [];
-        const count = 11;
-        for (let i = 0; i < count; i++) {
+        for (let i = 0; i < 10; i++) {
           const t = thoughts[i % Math.max(1, thoughts.length)];
           const len = t ? String(t.thought || t.summary || "").length : 12;
-          const h = 4 + ((seed * (i + 3) + len * (i + 1)) % 17);
+          const h = 4 + ((seed * (i + 3) + len * (i + 1)) % 14);
           bars.push(`<span class="wave-bar" style="height:${h}px"></span>`);
         }
         return bars.join("");
@@ -1286,7 +1623,7 @@
         const readout = stageEl.querySelector(".loupe-readout");
         if (!reveal || !loupe) return;
 
-        const RADIUS = 140;
+        const RADIUS = 134;
         let targetX = -400, targetY = -400;
         let curX = -400, curY = -400;
         let hovering = false;
@@ -1388,7 +1725,7 @@
         if (!state.records.length) {
           container.innerHTML = `
             <div class="empty-darkroom">
-              <h3>暗房里还没有显影的底片</h3>
+              <h3>当前胶卷里还没有显影的底片</h3>
               <p>和机器人聊两句后，它回消息前在心里闪过的潜台词会自动冲洗并呈现在看片台上。</p>
             </div>
           `;
@@ -1411,6 +1748,10 @@
           ? '<span class="imprint-badge ignore">已读不回</span>'
           : r.final_action === "fallback"
           ? '<span class="imprint-badge fallback">降级等待</span>'
+          : "";
+
+        const senderTag = r.sender_label
+          ? `<span class="imprint-sender">· ${escapeHtml(r.sender_label)}</span>`
           : "";
 
         const msgsHtml = msgs.length
@@ -1478,6 +1819,7 @@
             <div class="imprint-left">
               <span class="imprint-frame">FRAME ${frameNo} / ${String(state.total).padStart(2, "0")}</span>
               <span class="imprint-session">${escapeHtml(r.session_label || r.session_key)}</span>
+              ${senderTag}
             </div>
             <div class="imprint-right">
               ${badge}
@@ -1499,16 +1841,32 @@
         }
       }
 
-      /* Render the bottom 35mm horizontal film strip */
+      /* Render the bottom 35mm film strip with date dividers & quick date jumps */
       function renderFilmStrip(scrollToActive) {
         const track = $("filmTrack");
+        const jumps = $("dateJumps");
+        renderStatus();
+
         if (!state.records.length) {
           track.innerHTML = "";
+          jumps.innerHTML = "";
           return;
         }
 
+        const dateFirstIdx = new Map();
         let html = "";
+        let lastDate = "";
+
         state.records.forEach((r, idx) => {
+          const dateTag = extractDateTag(r.time);
+          if (dateTag && dateTag !== lastDate) {
+            if (!dateFirstIdx.has(dateTag)) dateFirstIdx.set(dateTag, idx);
+            if (lastDate !== "") {
+              html += `<div class="film-date-sep" aria-hidden="true">${escapeHtml(dateTag)}</div>`;
+            }
+            lastDate = dateTag;
+          }
+
           const frameNo = String(state.total - idx).padStart(2, "0");
           const activeClass = idx === state.activeIndex ? "active" : "";
           const kindClass = r.final_action === "ignore"
@@ -1517,14 +1875,16 @@
             ? "is-fallback"
             : "";
           const shortTime = String(r.time || "").split(" ").pop() || "";
+          const footLabel = r.sender_label || shortRollName(r.session_label || r.session_key);
+
           html += `
-            <button class="film-frame ${activeClass} ${kindClass}" type="button" data-idx="${idx}" title="${escapeHtml(r.session_label || "")}">
+            <button class="film-frame ${activeClass} ${kindClass}" type="button" data-idx="${idx}" title="${escapeHtml(r.session_label || "")}${r.sender_label ? " · " + escapeHtml(r.sender_label) : ""}">
               <div class="frame-top">
                 <span class="frame-no">#${frameNo}</span>
                 <span>${escapeHtml(shortTime)}</span>
               </div>
               <div class="frame-wave" aria-hidden="true">${buildWaveBars(r)}</div>
-              <div class="frame-foot">${escapeHtml(r.session_label || r.session_key)}</div>
+              <div class="frame-foot">${escapeHtml(footLabel)}</div>
             </button>
           `;
         });
@@ -1533,12 +1893,31 @@
           html += `
             <button class="film-more" id="btnLoadMoreFilm" type="button">
               <span>拉出更多胶片</span>
-              <span style="font-family:var(--mono);font-size:10px;opacity:0.7;">${state.records.length}/${state.total}</span>
+              <span style="font-family:var(--mono);font-size:9.5px;opacity:0.7;">${state.records.length}/${state.total}</span>
             </button>
           `;
         }
 
         track.innerHTML = html;
+
+        // Render date quick-jump chips when spanning multiple days
+        if (dateFirstIdx.size > 1) {
+          const activeDate = extractDateTag(state.records[state.activeIndex]?.time);
+          let jHtml = "";
+          for (const [d, firstIdx] of dateFirstIdx.entries()) {
+            const act = d === activeDate ? "active" : "";
+            jHtml += `<button class="date-chip ${act}" type="button" data-jump-idx="${firstIdx}">${escapeHtml(d)}</button>`;
+          }
+          jumps.innerHTML = jHtml;
+          jumps.querySelectorAll(".date-chip").forEach((chip) => {
+            chip.addEventListener("click", () => {
+              const targetIdx = Number(chip.getAttribute("data-jump-idx") || 0);
+              selectFrame(targetIdx, true);
+            });
+          });
+        } else {
+          jumps.innerHTML = "";
+        }
 
         track.querySelectorAll(".film-frame").forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -1573,11 +1952,11 @@
       }
 
       async function loadSessions() {
-        const data = await bridge.apiGet("sessions", { limit: 100 });
+        const data = await bridge.apiGet("sessions", { limit: 200 });
         state.sessions = Array.isArray(data?.sessions) ? data.sessions : [];
         state.stats = data?.stats || state.stats;
+        renderArchiveRail();
         renderStatus();
-        renderSessions();
       }
 
       async function loadRecords(append, isPoll) {
@@ -1657,7 +2036,11 @@
       }
 
       function bindUI() {
-        // Pure CSS-skin switch: 0px layout shift!
+        $("btnToggleRail").addEventListener("click", () => {
+          state.railCollapsed = !state.railCollapsed;
+          applyUiState();
+        });
+
         $("btnToggleStyle").addEventListener("click", () => {
           state.style = state.style === "serene" ? "te" : "serene";
           applyUiState();
@@ -1672,10 +2055,23 @@
           showToast(state.loupeMode ? "暗房放大镜已就位 · 移动显影内心" : "已切回暗房直显模式");
         });
 
+        $("rollScopeTabs").querySelectorAll(".rail-tab").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            $("rollScopeTabs").querySelectorAll(".rail-tab").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            state.rollScope = btn.getAttribute("data-scope") || "all";
+            renderArchiveRail();
+          });
+        });
+
+        $("rollSearchInput").addEventListener("input", (e) => {
+          state.rollQuery = (e.target.value || "").trim();
+          renderArchiveRail();
+        });
+
         $("btnPrevFrame").addEventListener("click", () => selectFrame(state.activeIndex - 1, true));
         $("btnNextFrame").addEventListener("click", () => selectFrame(state.activeIndex + 1, true));
 
-        // Keyboard ← / → frame stepping
         document.addEventListener("keydown", (e) => {
           if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) return;
           if (e.key === "ArrowLeft") {
@@ -1687,7 +2083,6 @@
           }
         });
 
-        // Horizontal wheel scrolling on 35mm film strip
         $("filmTrack").addEventListener("wheel", (e) => {
           if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
             e.preventDefault();
@@ -1695,7 +2090,6 @@
           }
         }, { passive: false });
 
-        // Gentle wheel stepping on light table when print content doesn't need scrolling
         let wheelLock = 0;
         $("lightTable").addEventListener("wheel", (e) => {
           const printBody = $("printBody");
@@ -1722,16 +2116,8 @@
           showToast(state.autoRefresh ? "已开启实时冲洗同步" : "已暂停自动同步");
         });
 
-        $("sessionSelect").addEventListener("change", (e) => {
-          state.sessionKey = e.target.value || "";
-          state.offset = 0;
-          state.activeIndex = 0;
-          state.lastSignature = "";
-          loadRecords(false, false).catch((err) => showError(`切换胶卷失败：${err?.message || err}`));
-        });
-
         $("btnClear").addEventListener("click", () => {
-          const targetText = state.sessionKey ? "当前会话的" : "全部";
+          const targetText = state.sessionKey ? "当前胶卷的" : "全部";
           $("clearModalTitle").textContent = `清空${targetText}暗房胶片档案？`;
           $("clearModalDesc").textContent = `此操作将永久删除${targetText}持久化思考记录，无法撤销。`;
           $("clearModal").classList.add("open");

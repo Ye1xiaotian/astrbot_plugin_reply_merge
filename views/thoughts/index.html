@@ -24,103 +24,116 @@
       --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
       --mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
 
-      /* Locked architectural geometry (never changes across styles) */
-      --topbar-h: 56px;
-      --indexbar-h: 46px;
-      --gallery-w: 700px;
-      --radius: 10px;
-      --radius-pill: 999px;
+      /* Locked darkroom architecture (0px shift across skins) */
+      --topbar-h: 54px;
+      --filmstrip-h: 138px;
+      --plate-max-w: 780px;
     }
 
     /* =====================================================================
-       SKIN A (DEFAULT): SERENE DEEP SEA × WARM GLOW (data-style="serene")
+       SKIN A (DEFAULT): SERENE DARKROOM · DEEP SEA × WARM GLOW
        ===================================================================== */
     html[data-style="serene"] {
-      --bg: #0b0f15;
-      --bg-layer: radial-gradient(760px 440px at 50% -12%, rgba(223, 192, 147, 0.075), transparent 70%),
-                  radial-gradient(620px 380px at 85% 24%, rgba(108, 138, 172, 0.045), transparent 72%);
-      --bar-bg: rgba(11, 15, 21, 0.86);
-      --surface: rgba(16, 22, 30, 0.64);
-      --surface-hover: rgba(22, 29, 40, 0.78);
-      --surface-solid: #121821;
-      --border: rgba(223, 192, 147, 0.09);
-      --border-strong: rgba(223, 192, 147, 0.24);
-      --line-faint: rgba(223, 192, 147, 0.06);
-      --text: #ebe6de;
-      --text-outer: #adb9c7;
-      --text-2: #8d9bab;
-      --text-3: #5b6878;
+      --bg: #090d12;
+      --bg-ambient: radial-gradient(740px 440px at 50% 42%, rgba(223, 192, 147, 0.068), transparent 72%),
+                    radial-gradient(560px 360px at 18% 12%, rgba(102, 134, 168, 0.04), transparent 70%),
+                    radial-gradient(560px 360px at 84% 78%, rgba(223, 192, 147, 0.038), transparent 72%);
+      --bar-bg: rgba(9, 13, 18, 0.84);
+      --strip-bg: rgba(7, 10, 14, 0.9);
+      --frame-bg: rgba(16, 22, 30, 0.72);
+      --frame-active-bg: rgba(25, 31, 40, 0.94);
+      --surface-solid: #111720;
+      --border: rgba(223, 192, 147, 0.1);
+      --border-strong: rgba(223, 192, 147, 0.28);
+      --line-faint: rgba(223, 192, 147, 0.065);
+      --corner: rgba(223, 192, 147, 0.36);
+      --text: #f0ebe2;
+      --text-outer: #a7b5c6;
+      --text-2: #8a99ab;
+      --text-3: #546273;
       --accent: #dfc093;
-      --accent-bright: #edd6b2;
-      --accent-soft: rgba(223, 192, 147, 0.12);
-      --accent-faint: rgba(223, 192, 147, 0.05);
-      --mist: #8da5bf;
-      --mist-soft: rgba(141, 165, 191, 0.12);
+      --accent-bright: #f0d9b5;
+      --accent-soft: rgba(223, 192, 147, 0.13);
+      --accent-faint: rgba(223, 192, 147, 0.055);
+      --mist: #8da9c4;
+      --mist-soft: rgba(141, 169, 196, 0.14);
       --danger: #d98282;
-      --danger-soft: rgba(217, 130, 130, 0.12);
-      --live: #9dc4b1;
+      --danger-soft: rgba(217, 130, 130, 0.14);
+      --live: #9dc5b0;
+      --sprocket: rgba(223, 192, 147, 0.11);
+
       --prose-font: var(--serif);
-      --prose-size: 15.5px;
-      --prose-lh: 1.96;
-      --prose-ls: 0.025em;
-      --lens-bg: radial-gradient(480px 300px at 32% 18%, rgba(223, 192, 147, 0.16), transparent 74%), #171410;
-      --lens-text: #f0e9dd;
-      --lens-sub: #c6ab81;
-      --lens-ring: rgba(237, 214, 178, 0.52);
-      --lens-glow: 0 0 46px rgba(223, 192, 147, 0.24), inset 0 0 34px rgba(223, 192, 147, 0.11);
-      --toast-bg: rgba(22, 28, 38, 0.94);
-      --toast-fg: #edd6b2;
-      --toast-border: rgba(223, 192, 147, 0.3);
+      --prose-size: 17px;
+      --prose-lh: 2.02;
+      --prose-ls: 0.03em;
+
+      --loupe-bg: radial-gradient(460px 300px at 35% 24%, rgba(223, 192, 147, 0.18), transparent 74%), #16130f;
+      --loupe-text: #f5efe4;
+      --loupe-sub: #cdb287;
+      --loupe-ring: rgba(240, 217, 181, 0.56);
+      --loupe-shadow: 0 0 0 1px rgba(9, 13, 18, 0.6), 0 0 54px rgba(223, 192, 147, 0.24), inset 0 0 36px rgba(223, 192, 147, 0.12);
+
+      --toast-bg: rgba(20, 26, 35, 0.94);
+      --toast-fg: #f0d9b5;
+      --toast-border: rgba(223, 192, 147, 0.32);
+
       --grid-opacity: 0;
-      --grain-opacity: 0.018;
+      --grain-opacity: 0.024;
       --crosshair-opacity: 0;
-      --scene-radius: 14px;
       --ctrl-radius: 999px;
+      --frame-radius: 6px;
     }
 
     /* =====================================================================
-       SKIN B (TOGGLEABLE): SWISS EDITORIAL × TEENAGE ENGINEERING (data-style="te")
+       SKIN B (TOGGLEABLE): SWISS EDITORIAL × TEENAGE ENGINEERING
        ===================================================================== */
     html[data-style="te"] {
       --bg: #050505;
-      --bg-layer: none;
-      --bar-bg: rgba(5, 5, 5, 0.92);
-      --surface: #0a0a0a;
-      --surface-hover: #0f0f0f;
-      --surface-solid: #0d0d0d;
-      --border: rgba(255, 255, 255, 0.11);
-      --border-strong: rgba(255, 255, 255, 0.26);
+      --bg-ambient: none;
+      --bar-bg: rgba(5, 5, 5, 0.94);
+      --strip-bg: #070707;
+      --frame-bg: #0c0c0c;
+      --frame-active-bg: #121212;
+      --surface-solid: #0e0e0e;
+      --border: rgba(255, 255, 255, 0.12);
+      --border-strong: rgba(255, 255, 255, 0.28);
       --line-faint: rgba(255, 255, 255, 0.07);
+      --corner: rgba(212, 255, 0, 0.65);
       --text: #f3f3f1;
       --text-outer: #c4c4bf;
-      --text-2: #989892;
-      --text-3: #63635e;
+      --text-2: #969690;
+      --text-3: #62625d;
       --accent: #d4ff00;
       --accent-bright: #d4ff00;
-      --accent-soft: rgba(212, 255, 0, 0.13);
+      --accent-soft: rgba(212, 255, 0, 0.14);
       --accent-faint: rgba(212, 255, 0, 0.06);
       --mist: #ff6b2c;
-      --mist-soft: rgba(255, 107, 44, 0.14);
+      --mist-soft: rgba(255, 107, 44, 0.15);
       --danger: #ff453a;
-      --danger-soft: rgba(255, 69, 58, 0.14);
+      --danger-soft: rgba(255, 69, 58, 0.15);
       --live: #d4ff00;
+      --sprocket: rgba(255, 255, 255, 0.12);
+
       --prose-font: var(--sans);
-      --prose-size: 15px;
-      --prose-lh: 1.84;
-      --prose-ls: 0.005em;
-      --lens-bg: #d4ff00;
-      --lens-text: #050505;
-      --lens-sub: rgba(5, 5, 5, 0.62);
-      --lens-ring: rgba(5, 5, 5, 0.72);
-      --lens-glow: 0 0 0 1px rgba(212, 255, 0, 0.55), 0 18px 46px rgba(0, 0, 0, 0.65);
+      --prose-size: 16px;
+      --prose-lh: 1.88;
+      --prose-ls: 0.006em;
+
+      --loupe-bg: #d4ff00;
+      --loupe-text: #050505;
+      --loupe-sub: rgba(5, 5, 5, 0.62);
+      --loupe-ring: rgba(5, 5, 5, 0.75);
+      --loupe-shadow: 0 0 0 1px rgba(212, 255, 0, 0.55), 0 18px 46px rgba(0, 0, 0, 0.72);
+
       --toast-bg: #d4ff00;
       --toast-fg: #050505;
       --toast-border: #d4ff00;
+
       --grid-opacity: 1;
-      --grain-opacity: 0.04;
+      --grain-opacity: 0.042;
       --crosshair-opacity: 1;
-      --scene-radius: 2px;
       --ctrl-radius: 2px;
+      --frame-radius: 2px;
     }
 
     body {
@@ -128,18 +141,16 @@
       color: var(--text);
       font-family: var(--sans);
       font-size: 14px;
-      line-height: 1.6;
       transition: background-color 0.35s ease, color 0.35s ease;
     }
 
-    /* Ambient glow / Swiss 1px architectural grid (zero layout shift) */
     body::before {
       content: "";
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 0;
-      background: var(--bg-layer);
+      background: var(--bg-ambient);
     }
 
     .grid-overlay {
@@ -166,9 +177,9 @@
     }
 
     /* =====================================================================
-       LOCKED ARCHITECTURAL SHELL
+       DARKROOM SHELL: TOP BAR + LIGHT TABLE + 35MM FILM STRIP
        ===================================================================== */
-    .app {
+    .darkroom {
       position: relative;
       z-index: 1;
       height: 100%;
@@ -176,183 +187,64 @@
       flex-direction: column;
     }
 
-    /* Top bar: fixed 56px height, fixed slot positions */
+    /* 1. Top Darkroom Bar (locked 54px, zero layout shift) */
     .topbar {
       height: var(--topbar-h);
       flex-shrink: 0;
       display: grid;
-      grid-template-columns: 1fr auto 1fr;
+      grid-template-columns: auto 1fr auto;
       align-items: center;
-      padding: 0 28px;
+      gap: 20px;
+      padding: 0 24px;
       background: var(--bar-bg);
-      backdrop-filter: blur(18px);
-      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--line-faint);
       transition: background-color 0.35s ease, border-color 0.35s ease;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       min-width: 0;
     }
 
-    .brand-dot {
-      width: 8px;
-      height: 8px;
+    .safelight {
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: var(--accent);
-      box-shadow: 0 0 12px var(--accent);
-      flex-shrink: 0;
-      transition: background-color 0.35s ease, box-shadow 0.35s ease;
-    }
-
-    .brand-title {
-      font-size: 15px;
-      font-weight: 600;
-      letter-spacing: 0.12em;
-      color: var(--text);
-      white-space: nowrap;
-    }
-
-    .brand-sub {
-      font-size: 11px;
-      color: var(--text-3);
-      letter-spacing: 0.06em;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* Center quiet metrics */
-    .metrics {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 20px;
-      font-size: 11.5px;
-      color: var(--text-3);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-
-    .metric {
-      display: inline-flex;
-      align-items: baseline;
-      gap: 6px;
-    }
-
-    .metric-val {
-      font-family: var(--mono);
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--accent-bright);
-    }
-
-    .metric-sep {
-      width: 1px;
-      height: 10px;
-      background: var(--border-strong);
-    }
-
-    /* Right fixed-slot controls (zero width shift across styles) */
-    .actions {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 8px;
-    }
-
-    .btn {
-      appearance: none;
-      height: 30px;
-      padding: 0 11px;
-      border: 1px solid var(--border);
-      border-radius: var(--ctrl-radius);
-      background: transparent;
-      color: var(--text-2);
-      font-family: var(--sans);
-      font-size: 11.5px;
-      font-weight: 500;
-      letter-spacing: 0.02em;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      white-space: nowrap;
-      transition: background-color 0.22s, border-color 0.22s, color 0.22s, border-radius 0.28s, box-shadow 0.22s;
-    }
-
-    .btn:hover {
-      background: var(--surface-hover);
-      border-color: var(--border-strong);
-      color: var(--text);
-    }
-
-    .btn:active { opacity: 0.82; }
-
-    .btn-slot-style { width: 88px; border-color: var(--border-strong); color: var(--accent-bright); background: var(--accent-faint); }
-    .btn-slot-lens  { width: 88px; }
-    .btn-slot-lens.is-on {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent-bright);
-    }
-    .btn-slot-live  { width: 66px; }
-    .btn-slot-icon  { width: 30px; padding: 0; }
-    .btn-slot-clear { width: 52px; }
-    .btn-slot-clear:hover {
-      border-color: var(--danger);
-      background: var(--danger-soft);
-      color: var(--danger);
-    }
-
-    .live-dot {
-      width: 5.5px;
-      height: 5.5px;
-      border-radius: 50%;
-      background: var(--text-3);
+      box-shadow: 0 0 14px var(--accent);
+      animation: safelight-pulse 4.2s ease-in-out infinite;
       flex-shrink: 0;
     }
 
-    .btn-slot-live.is-on .live-dot {
-      background: var(--live);
-      box-shadow: 0 0 8px var(--live);
-      animation: breathe 3.4s ease-in-out infinite;
-    }
-
-    @keyframes breathe {
-      0%, 100% { opacity: 0.4; }
+    @keyframes safelight-pulse {
+      0%, 100% { opacity: 0.55; }
       50% { opacity: 1; }
     }
 
-    /* Floating Index Bar (replaces IM contact sidebar) */
-    .index-bar {
-      height: var(--indexbar-h);
-      flex-shrink: 0;
-      border-bottom: 1px solid var(--line-faint);
-      background: var(--bar-bg);
-      backdrop-filter: blur(14px);
+    .brand-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .brand-tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--text-3);
+      white-space: nowrap;
+    }
+
+    /* Center quiet filter console */
+    .console {
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 0 28px;
-      transition: background-color 0.35s ease, border-color 0.35s ease;
-    }
-
-    .index-inner {
-      width: 100%;
-      max-width: var(--gallery-w);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-    }
-
-    .index-left {
-      display: flex;
-      align-items: center;
       gap: 10px;
       min-width: 0;
     }
@@ -360,32 +252,32 @@
     .session-select {
       appearance: none;
       height: 28px;
-      max-width: 210px;
-      padding: 0 26px 0 10px;
+      max-width: 190px;
+      padding: 0 24px 0 10px;
       border: 1px solid var(--border);
       border-radius: var(--ctrl-radius);
-      background: var(--surface);
-      color: var(--text);
+      background: transparent;
+      color: var(--text-2);
       font-family: var(--sans);
-      font-size: 12px;
+      font-size: 11.5px;
       cursor: pointer;
       outline: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238d9bab' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%238a99ab' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
       background-repeat: no-repeat;
       background-position: right 8px center;
-      transition: border-color 0.22s, border-radius 0.28s;
+      transition: border-color 0.2s, color 0.2s, border-radius 0.28s;
     }
 
-    .session-select:hover, .session-select:focus { border-color: var(--border-strong); }
+    .session-select:hover, .session-select:focus { border-color: var(--border-strong); color: var(--text); }
     .session-select option { background: var(--surface-solid); color: var(--text); }
 
-    .filter-tabs {
+    .filter-pills {
       display: inline-flex;
       align-items: center;
       gap: 2px;
     }
 
-    .tab {
+    .pill {
       appearance: none;
       height: 26px;
       padding: 0 9px;
@@ -399,17 +291,12 @@
       transition: color 0.2s, background-color 0.2s, border-color 0.2s, border-radius 0.28s;
     }
 
-    .tab:hover { color: var(--text-2); }
-    .tab.active {
-      color: var(--accent-bright);
-      background: var(--accent-faint);
-      border-color: var(--border);
-    }
+    .pill:hover { color: var(--text-2); }
+    .pill.active { color: var(--accent-bright); background: var(--accent-faint); border-color: var(--border); }
 
-    .search-box {
+    .search-wrap {
       position: relative;
-      width: 196px;
-      flex-shrink: 0;
+      width: 156px;
     }
 
     .search-icon {
@@ -423,210 +310,301 @@
 
     .search-input {
       width: 100%;
-      height: 28px;
-      padding: 0 4px 0 20px;
+      height: 26px;
+      padding: 0 2px 0 18px;
       border: none;
       border-bottom: 1px solid var(--border);
       background: transparent;
       color: var(--text);
       font-family: var(--sans);
-      font-size: 12px;
+      font-size: 11.5px;
       outline: none;
-      transition: border-color 0.22s;
+      transition: border-color 0.2s;
     }
 
     .search-input::placeholder { color: var(--text-3); }
     .search-input:focus { border-bottom-color: var(--accent); }
 
+    /* Right fixed-slot controls */
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn {
+      appearance: none;
+      height: 29px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--ctrl-radius);
+      background: transparent;
+      color: var(--text-2);
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s, border-radius 0.28s;
+    }
+
+    .btn:hover { background: var(--accent-faint); border-color: var(--border-strong); color: var(--text); }
+    .btn:active { opacity: 0.8; }
+
+    .btn-style { width: 84px; border-color: var(--border-strong); color: var(--accent-bright); background: var(--accent-faint); }
+    .btn-loupe { width: 92px; }
+    .btn-loupe.is-on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-bright); }
+    .btn-live  { width: 62px; }
+    .btn-icon  { width: 29px; padding: 0; }
+    .btn-clear { width: 48px; }
+    .btn-clear:hover { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+
+    .live-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--text-3);
+    }
+
+    .btn-live.is-on .live-dot {
+      background: var(--live);
+      box-shadow: 0 0 8px var(--live);
+    }
+
     .banner-error {
-      margin: 12px auto 0;
-      width: calc(100% - 56px);
-      max-width: var(--gallery-w);
-      padding: 10px 14px;
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      max-width: 540px;
+      padding: 9px 16px;
       border: 1px solid var(--danger);
-      border-radius: var(--scene-radius);
-      background: var(--danger-soft);
+      border-radius: var(--frame-radius);
+      background: rgba(18, 12, 14, 0.94);
       color: var(--danger);
       font-size: 12px;
       display: none;
     }
 
     /* =====================================================================
-       CENTERED EDITORIAL GALLERY (680-700px golden reading measure)
+       2. CENTER DARKROOM LIGHT TABLE (NO CARD BOX, PURE FRAMED PROJECTION)
        ===================================================================== */
-    .gallery-scroll {
+    .light-table {
+      position: relative;
       flex: 1;
       min-height: 0;
-      overflow-y: auto;
-      padding: 44px 28px 96px;
-      scroll-behavior: smooth;
-    }
-
-    .gallery {
-      width: 100%;
-      max-width: var(--gallery-w);
-      margin: 0 auto;
       display: flex;
-      flex-direction: column;
-      gap: 44px;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 64px;
+      overflow: hidden;
     }
 
-    /* Scene Plate — identical geometry across Serene & TE */
-    .scene {
+    /* Subtle side navigation arrows */
+    .nav-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 40px;
+      height: 72px;
+      border: none;
+      background: transparent;
+      color: var(--text-3);
+      font-size: 26px;
+      font-weight: 300;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.35;
+      transition: opacity 0.25s, color 0.25s, transform 0.25s var(--ease-out);
+      z-index: 10;
+      user-select: none;
+    }
+
+    .nav-arrow:hover:not(:disabled) { opacity: 1; color: var(--accent-bright); }
+    .nav-arrow:disabled { opacity: 0.08; cursor: default; }
+    .nav-prev { left: 16px; }
+    .nav-next { right: 16px; }
+    .nav-prev:hover:not(:disabled) { transform: translateY(-50%) translateX(-2px); }
+    .nav-next:hover:not(:disabled) { transform: translateY(-50%) translateX(2px); }
+
+    /* Optical Exposure Frame (corner registration marks only, no boxy border) */
+    .exposure-plate {
       position: relative;
+      width: 100%;
+      max-width: var(--plate-max-w);
+      max-height: 100%;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      padding: 28px 38px 26px;
     }
 
-    .scene.is-entering {
-      opacity: 0;
-      transform: translateY(8px);
-      animation: scene-enter 0.55s var(--ease-out) forwards;
-      animation-delay: var(--enter-delay, 0ms);
+    /* 4 precision darkroom corner marks */
+    .corner {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      pointer-events: none;
+      border-color: var(--corner);
+      border-style: solid;
+      border-width: 0;
+      transition: border-color 0.35s ease;
     }
+    .corner.tl { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
+    .corner.tr { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
+    .corner.bl { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
+    .corner.br { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
 
-    @keyframes scene-enter {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .scene.is-fresh .scene-plate {
-      animation: scene-fresh 1.8s var(--ease-out);
-    }
-
-    @keyframes scene-fresh {
-      0% { border-color: var(--accent); box-shadow: 0 0 32px var(--accent-soft); }
-      100% { border-color: var(--border); box-shadow: none; }
-    }
-
-    .scene-header {
+    /* Developing photo animation */
+    .exposure-content {
       display: flex;
-      align-items: baseline;
+      flex-direction: column;
+      min-height: 0;
+      max-height: 100%;
+      overflow: hidden;
+    }
+
+    .exposure-content.is-developing {
+      animation: photo-develop 0.62s var(--ease-out) forwards;
+    }
+
+    @keyframes photo-develop {
+      0% {
+        opacity: 0;
+        filter: blur(5px) brightness(0.72);
+        transform: scale(0.992);
+      }
+      100% {
+        opacity: 1;
+        filter: blur(0) brightness(1);
+        transform: scale(1);
+      }
+    }
+
+    /* Top film edge imprint inside light table */
+    .plate-imprint {
+      display: flex;
+      align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 0 4px;
-    }
-
-    .scene-id-group {
-      display: inline-flex;
-      align-items: baseline;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .scene-num {
+      gap: 14px;
+      margin-bottom: 22px;
       font-family: var(--mono);
       font-size: 11px;
       letter-spacing: 0.1em;
-      color: var(--accent);
-      opacity: 0.85;
+      color: var(--text-3);
       flex-shrink: 0;
     }
 
-    .scene-session {
+    .imprint-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .imprint-frame {
+      color: var(--accent);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .imprint-session {
+      font-family: var(--sans);
       font-size: 12.5px;
-      font-weight: 500;
+      letter-spacing: 0.02em;
       color: var(--text-2);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    .scene-meta {
+    .imprint-right {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--text-3);
+      gap: 12px;
       flex-shrink: 0;
     }
 
-    .scene-badge {
-      padding: 1px 7px;
+    .imprint-badge {
+      padding: 1px 8px;
       border-radius: var(--ctrl-radius);
       font-family: var(--sans);
       font-size: 10.5px;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.04em;
     }
+    .imprint-badge.ignore { background: var(--mist-soft); color: var(--mist); }
+    .imprint-badge.fallback { background: var(--danger-soft); color: var(--danger); }
 
-    .scene-badge.ignore { background: var(--mist-soft); color: var(--mist); }
-    .scene-badge.fallback { background: var(--danger-soft); color: var(--danger); }
-
-    .scene-plate {
-      position: relative;
-      border: 1px solid var(--border);
-      border-radius: var(--scene-radius);
-      background: var(--surface);
-      overflow: hidden;
-      transition: border-color 0.35s ease, background-color 0.35s ease, border-radius 0.35s ease;
-    }
-
-    .scene-plate:hover { border-color: var(--border-strong); }
-
-    /* Open Quiet Reading Layout */
-    .scene-open-body {
-      padding: 26px 30px 28px;
+    /* Mode 1: Open Darkroom Developing Print (quiet direct reading) */
+    .print-body {
+      overflow-y: auto;
+      padding-right: 6px;
       display: flex;
       flex-direction: column;
       gap: 24px;
     }
 
-    .outer-voice {
-      padding-left: 16px;
-      border-left: 1.5px solid var(--border-strong);
+    .negative-whisper {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
+      padding-left: 16px;
+      border-left: 1px solid var(--border-strong);
     }
 
-    .outer-label {
+    .micro-kicker {
       font-family: var(--mono);
-      font-size: 10px;
-      letter-spacing: 0.14em;
+      font-size: 9.5px;
+      letter-spacing: 0.18em;
       text-transform: uppercase;
       color: var(--text-3);
-      margin-bottom: 2px;
+      margin-bottom: 3px;
     }
 
-    .outer-line {
+    .whisper-line {
       color: var(--text-outer);
       font-size: 13.5px;
-      line-height: 1.72;
+      line-height: 1.75;
       white-space: pre-wrap;
       word-break: break-word;
     }
 
-    .ambient-note {
-      margin-top: 6px;
+    .ambient-whisper {
+      margin-top: 5px;
       font-size: 12px;
       font-style: italic;
       color: var(--text-3);
       line-height: 1.65;
     }
 
-    .hairline {
+    .light-rule {
       height: 1px;
-      background: linear-gradient(90deg, var(--border-strong), transparent 85%);
       border: none;
       margin: 0;
+      background: linear-gradient(90deg, var(--border-strong), var(--line-faint) 65%, transparent);
+      flex-shrink: 0;
     }
 
-    .monologue-list {
+    .developed-thoughts {
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 22px;
     }
 
-    .monologue-entry {
+    .thought-passage {
       display: grid;
-      grid-template-columns: 32px minmax(0, 1fr);
-      gap: 14px;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 16px;
       align-items: baseline;
     }
 
-    .monologue-idx {
+    .passage-num {
       font-family: var(--mono);
       font-size: 10.5px;
       letter-spacing: 0.08em;
@@ -635,14 +613,14 @@
       user-select: none;
     }
 
-    .monologue-body {
+    .passage-col {
       min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
 
-    .monologue-prose {
+    .passage-text {
       font-family: var(--prose-font);
       font-size: var(--prose-size);
       line-height: var(--prose-lh);
@@ -652,116 +630,120 @@
       word-break: break-word;
     }
 
-    .monologue-note {
+    .passage-meta {
       font-family: var(--mono);
       font-size: 10.5px;
       color: var(--text-3);
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
     }
 
-    /* Optical Lens Stage (Shared by Serene Warm-Glow & TE X-Ray, zero layout jump) */
-    .lens-stage {
+    /* Mode 2: Darkroom Optical Loupe Stage */
+    .loupe-stage {
       position: relative;
-      cursor: pointer;
-      min-height: 168px;
+      cursor: none;
+      min-height: 240px;
+      max-height: calc(100vh - 310px);
       overflow: hidden;
+      border-radius: var(--frame-radius);
     }
 
-    .lens-surface {
-      padding: 26px 30px 24px;
+    .loupe-stage.is-locked { cursor: pointer; }
+
+    .loupe-surface {
+      padding: 12px 4px 16px;
+      min-height: 240px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      justify-content: space-between;
+      gap: 28px;
     }
 
-    .lens-foot {
+    .loupe-cue {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-top: 12px;
+      padding-top: 14px;
       border-top: 1px solid var(--line-faint);
       font-family: var(--mono);
       font-size: 10.5px;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.08em;
       color: var(--text-3);
     }
 
-    .lens-hint {
-      color: var(--accent);
-      opacity: 0.82;
-    }
+    .loupe-cue-accent { color: var(--accent); opacity: 0.85; }
 
-    .lens-inner {
+    .loupe-reveal {
       position: absolute;
       inset: 0;
-      padding: 26px 30px 28px;
-      background: var(--lens-bg);
-      color: var(--lens-text);
-      clip-path: circle(0px at var(--lx, -220px) var(--ly, -220px));
+      padding: 18px 20px 20px;
+      background: var(--loupe-bg);
+      color: var(--loupe-text);
+      clip-path: circle(0px at var(--lx, -240px) var(--ly, -240px));
       will-change: clip-path;
+      overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 16px;
-      overflow-y: auto;
     }
 
-    .lens-inner .outer-label,
-    .lens-inner .monologue-idx,
-    .lens-inner .monologue-note {
-      color: var(--lens-sub);
+    .loupe-reveal .micro-kicker,
+    .loupe-reveal .passage-num,
+    .loupe-reveal .passage-meta {
+      color: var(--loupe-sub);
       opacity: 1;
     }
 
-    .lens-inner .monologue-prose {
-      color: var(--lens-text);
+    .loupe-reveal .passage-text {
+      color: var(--loupe-text);
     }
 
-    .scene-plate.is-locked .lens-inner {
+    .loupe-stage.is-locked .loupe-reveal {
       position: relative;
       clip-path: circle(150% at var(--lx, 50%) var(--ly, 50%));
-      transition: clip-path 0.52s var(--ease-out);
-      border-top: 1px solid var(--border);
+      transition: clip-path 0.56s var(--ease-out);
+      border: 1px solid var(--border);
+      border-radius: var(--frame-radius);
+      margin-top: 14px;
     }
 
-    .scene-plate.is-unlocking .lens-inner {
-      transition: clip-path 0.34s var(--ease-out);
+    .loupe-stage.is-unlocking .loupe-reveal {
+      transition: clip-path 0.36s var(--ease-out);
     }
 
-    /* Floating Optical Lens Ring */
-    .optical-lens {
+    /* Real Darkroom Optical Loupe Ring */
+    .optical-loupe {
       position: absolute;
       top: 0;
       left: 0;
-      width: 264px;
-      height: 264px;
-      margin-left: -132px;
-      margin-top: -132px;
+      width: 280px;
+      height: 280px;
+      margin-left: -140px;
+      margin-top: -140px;
       border-radius: 50%;
       pointer-events: none;
       opacity: 0;
-      border: 1px solid var(--lens-ring);
-      box-shadow: var(--lens-glow);
-      transition: opacity 0.24s ease;
+      border: 1.5px solid var(--loupe-ring);
+      box-shadow: var(--loupe-shadow);
+      transition: opacity 0.22s ease;
       will-change: transform, opacity;
-      z-index: 6;
+      z-index: 8;
     }
 
-    .optical-lens.is-active { opacity: 1; }
+    .optical-loupe.is-active { opacity: 1; }
 
-    /* Precision crosshair only visible in TE skin */
-    .optical-lens::before,
-    .optical-lens::after {
+    /* Crosshair & telemetry only visible in TE skin */
+    .optical-loupe::before,
+    .optical-loupe::after {
       content: "";
       position: absolute;
       background: rgba(5, 5, 5, 0.36);
       opacity: var(--crosshair-opacity);
       transition: opacity 0.25s ease;
     }
+    .optical-loupe::before { left: 50%; top: 16px; bottom: 16px; width: 1px; transform: translateX(-0.5px); }
+    .optical-loupe::after  { top: 50%; left: 16px; right: 16px; height: 1px; transform: translateY(-0.5px); }
 
-    .optical-lens::before { left: 50%; top: 14px; bottom: 14px; width: 1px; transform: translateX(-0.5px); }
-    .optical-lens::after  { top: 50%; left: 14px; right: 14px; height: 1px; transform: translateY(-0.5px); }
-
-    .lens-readout {
+    .loupe-readout {
       position: absolute;
       left: 50%;
       bottom: -24px;
@@ -777,33 +759,191 @@
       opacity: var(--crosshair-opacity);
     }
 
-    /* Empty & Load More */
-    .empty-state {
+    /* Empty darkroom state */
+    .empty-darkroom {
       text-align: center;
-      padding: 120px 20px;
+      padding: 40px 20px;
       color: var(--text-3);
     }
 
-    .empty-state h3 {
+    .empty-darkroom h3 {
       margin: 0 0 10px;
       font-family: var(--prose-font);
-      font-size: 17px;
+      font-size: 18px;
       font-weight: 500;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.1em;
       color: var(--text);
     }
 
-    .empty-state p {
+    .empty-darkroom p {
       margin: 0 auto;
       max-width: 360px;
       font-size: 13px;
-      line-height: 1.8;
+      line-height: 1.85;
     }
 
-    .load-more-wrap {
+    /* =====================================================================
+       3. BOTTOM 35MM HORIZONTAL FILM STRIP (NO MESSAGE LIST!)
+       ===================================================================== */
+    .filmstrip-dock {
+      height: var(--filmstrip-h);
+      flex-shrink: 0;
+      background: var(--strip-bg);
+      border-top: 1px solid var(--border);
       display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+
+    /* Top & bottom 35mm sprocket perforations */
+    .sprockets {
+      height: 14px;
+      flex-shrink: 0;
+      background-image: repeating-linear-gradient(
+        to right,
+        transparent 0px,
+        transparent 10px,
+        var(--sprocket) 10px,
+        var(--sprocket) 19px,
+        transparent 19px,
+        transparent 32px
+      );
+      background-position: center;
+      background-size: 32px 6px;
+      background-repeat: repeat-x;
+    }
+
+    .filmstrip-track-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .filmstrip-track {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 28px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+    }
+
+    .filmstrip-track::-webkit-scrollbar { display: none; }
+
+    /* Single 35mm Contact-Sheet Frame */
+    .film-frame {
+      appearance: none;
+      position: relative;
+      flex: 0 0 132px;
+      height: 82px;
+      padding: 8px 10px 7px;
+      border: 1px solid var(--border);
+      border-radius: var(--frame-radius);
+      background: var(--frame-bg);
+      color: var(--text-2);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.26s var(--ease-out), border-color 0.24s, background-color 0.24s, box-shadow 0.24s;
+    }
+
+    .film-frame:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+
+    .film-frame.active {
+      background: var(--frame-active-bg);
+      border-color: var(--accent);
+      box-shadow: 0 0 22px var(--accent-soft);
+      transform: translateY(-3px);
+    }
+
+    .film-frame.is-ignore .wave-bar { background: var(--mist); }
+    .film-frame.is-fallback .wave-bar { background: var(--danger); }
+
+    .frame-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      letter-spacing: 0.06em;
+      color: var(--text-3);
+    }
+
+    .film-frame.active .frame-no { color: var(--accent-bright); font-weight: 600; }
+
+    /* Abstract thought-rhythm light bars (no cluttered text preview) */
+    .frame-wave {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 22px;
+      padding: 2px 0;
+    }
+
+    .wave-bar {
+      width: 3px;
+      border-radius: 2px;
+      background: var(--accent);
+      opacity: 0.34;
+      transition: opacity 0.24s;
+    }
+
+    .film-frame.active .wave-bar,
+    .film-frame:hover .wave-bar { opacity: 0.9; }
+
+    .frame-foot {
+      font-size: 10.5px;
+      color: var(--text-3);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .film-frame.active .frame-foot { color: var(--text-2); }
+
+    .film-more {
+      flex: 0 0 108px;
+      height: 82px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--frame-radius);
+      background: transparent;
+      color: var(--text-2);
+      font-size: 11px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
       justify-content: center;
-      padding-top: 8px;
+      gap: 4px;
+      transition: border-color 0.2s, color 0.2s, background-color 0.2s;
+    }
+
+    .film-more:hover { border-color: var(--accent); color: var(--accent-bright); background: var(--accent-faint); }
+
+    /* Bottom tiny telemetry strip */
+    .film-status {
+      position: absolute;
+      right: 24px;
+      top: -26px;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--text-3);
+      pointer-events: none;
     }
 
     .spin { animation: spin 0.75s linear infinite; }
@@ -814,7 +954,7 @@
       position: fixed;
       inset: 0;
       z-index: 60;
-      background: rgba(4, 7, 12, 0.72);
+      background: rgba(4, 7, 12, 0.74);
       backdrop-filter: blur(6px);
       display: none;
       align-items: center;
@@ -829,9 +969,9 @@
       background: var(--surface-solid);
       color: var(--text);
       border: 1px solid var(--border-strong);
-      border-radius: var(--scene-radius);
+      border-radius: var(--frame-radius);
       padding: 22px 24px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
     }
 
     .modal-title { margin: 0 0 8px; font-size: 15px; font-weight: 600; }
@@ -840,16 +980,16 @@
 
     .toast {
       position: fixed;
-      bottom: 24px;
+      bottom: 156px;
       left: 50%;
-      transform: translateX(-50%) translateY(12px);
+      transform: translateX(-50%) translateY(10px);
       z-index: 80;
-      padding: 7px 16px;
+      padding: 6px 15px;
       background: var(--toast-bg);
       color: var(--toast-fg);
       border: 1px solid var(--toast-border);
       border-radius: var(--ctrl-radius);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 500;
       letter-spacing: 0.04em;
       opacity: 0;
@@ -858,17 +998,16 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
 
-    @media (max-width: 860px) {
-      .topbar { grid-template-columns: auto 1fr; padding: 0 16px; }
-      .metrics, .brand-sub { display: none; }
-      .index-bar { padding: 0 16px; }
-      .search-box { width: 140px; }
-      .gallery-scroll { padding: 28px 16px 72px; }
-      .scene-open-body, .lens-surface, .lens-inner { padding: 20px 20px 22px; }
+    @media (max-width: 960px) {
+      .brand-tag, .search-wrap, .film-status { display: none; }
+      .topbar { padding: 0 14px; gap: 10px; }
+      .light-table { padding: 18px 20px; }
+      .exposure-plate { padding: 20px 22px; }
+      .nav-arrow { display: none; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -884,81 +1023,90 @@
   <div class="grid-overlay" aria-hidden="true"></div>
   <div class="grain-overlay" aria-hidden="true"></div>
 
-  <div class="app">
+  <div class="darkroom">
+    <!-- 1. Top Darkroom Bar -->
     <header class="topbar">
       <div class="brand">
-        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="safelight" aria-hidden="true"></span>
         <span class="brand-title">内心剧场</span>
-        <span class="brand-sub" id="brandSub">深海微光 · 未说出口的念头</span>
+        <span class="brand-tag" id="brandTag">DARKROOM · LIGHT TABLE</span>
       </div>
 
-      <div class="metrics" aria-label="统计概览">
-        <span class="metric"><b class="metric-val" id="statRecords">0</b><span>幕</span></span>
-        <span class="metric-sep"></span>
-        <span class="metric"><b class="metric-val" id="statMessages">0</b><span>来语</span></span>
-        <span class="metric-sep"></span>
-        <span class="metric"><b class="metric-val" id="statSaved">0</b><span>省下调用</span></span>
-      </div>
-
-      <div class="actions">
-        <button class="btn btn-slot-style" id="btnToggleStyle" type="button" title="在 静谧暖光 与 工业 TE 之间切换">静谧暖光</button>
-        <button class="btn btn-slot-lens" id="btnToggleLens" type="button" title="切换 舒展静读 与 光学窥镜透视">静读模式</button>
-        <button class="btn btn-slot-live is-on" id="btnAutoRefresh" type="button" title="每 5 秒静默同步新记录">
-          <span class="live-dot"></span>
-          <span id="autoRefreshLabel">实时</span>
-        </button>
-        <button class="btn btn-slot-icon" id="btnRefresh" type="button" title="立即刷新" aria-label="立即刷新">
-          <svg id="refreshIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
-            <polyline points="21 3 21 9 15 9"/>
-          </svg>
-        </button>
-        <button class="btn btn-slot-clear" id="btnClear" type="button">清空</button>
-      </div>
-    </header>
-
-    <nav class="index-bar" aria-label="剧场索引与筛选">
-      <div class="index-inner">
-        <div class="index-left">
-          <select class="session-select" id="sessionSelect" aria-label="选择会话">
-            <option value="">全部会话</option>
-          </select>
-          <div class="filter-tabs" id="actionTabs">
-            <button class="tab active" data-action="" type="button">全部</button>
-            <button class="tab" data-action="ignore" type="button">已读不回</button>
-            <button class="tab" data-action="fallback" type="button">降级</button>
-          </div>
+      <div class="console">
+        <select class="session-select" id="sessionSelect" aria-label="选择会话">
+          <option value="">全部胶卷</option>
+        </select>
+        <div class="filter-pills" id="actionTabs">
+          <button class="pill active" data-action="" type="button">全部</button>
+          <button class="pill" data-action="ignore" type="button">已读不回</button>
+          <button class="pill" data-action="fallback" type="button">降级</button>
         </div>
-
-        <div class="search-box">
-          <svg class="search-icon" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <div class="search-wrap">
+          <svg class="search-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
           </svg>
           <input class="search-input" id="searchInput" type="search" placeholder="检索原话或心念..." />
         </div>
       </div>
-    </nav>
+
+      <div class="actions">
+        <button class="btn btn-style" id="btnToggleStyle" type="button" title="在 静谧暗房 与 工业 TE 看片台之间切换">静谧暗房</button>
+        <button class="btn btn-loupe" id="btnToggleLoupe" type="button" title="切换 暗房直显 与 光学放大镜窥探">暗房显影</button>
+        <button class="btn btn-live is-on" id="btnAutoRefresh" type="button" title="每 5 秒静默同步新胶片">
+          <span class="live-dot"></span>
+          <span id="autoRefreshLabel">实时</span>
+        </button>
+        <button class="btn btn-icon" id="btnRefresh" type="button" title="立即刷新" aria-label="立即刷新">
+          <svg id="refreshIcon" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <polyline points="21 3 21 9 15 9"/>
+          </svg>
+        </button>
+        <button class="btn btn-clear" id="btnClear" type="button">清空</button>
+      </div>
+    </header>
 
     <div class="banner-error" id="errorBanner"></div>
 
-    <main class="gallery-scroll" id="galleryScroll">
-      <div class="gallery" id="recordsContainer">
-        <div class="empty-state">
-          <h3>正在点亮剧场…</h3>
-          <p>正在读取持久化内心思考档案</p>
+    <!-- 2. Central Darkroom Light Table -->
+    <main class="light-table" id="lightTable">
+      <button class="nav-arrow nav-prev" id="btnPrevFrame" type="button" title="上一帧（←）" aria-label="上一帧">‹</button>
+
+      <section class="exposure-plate" aria-live="polite">
+        <span class="corner tl" aria-hidden="true"></span>
+        <span class="corner tr" aria-hidden="true"></span>
+        <span class="corner bl" aria-hidden="true"></span>
+        <span class="corner br" aria-hidden="true"></span>
+        <div class="exposure-content" id="exposureContent">
+          <div class="empty-darkroom">
+            <h3>正在点亮暗房看片台…</h3>
+            <p>正在读取持久化胶片档案</p>
+          </div>
         </div>
-      </div>
+      </section>
+
+      <button class="nav-arrow nav-next" id="btnNextFrame" type="button" title="下一帧（→）" aria-label="下一帧">›</button>
     </main>
+
+    <!-- 3. Bottom 35mm Horizontal Film Strip -->
+    <footer class="filmstrip-dock" aria-label="35mm 胶片时间卷">
+      <div class="film-status" id="filmStatus">0 帧 · 省下 0 次调用 · ← / → 切帧</div>
+      <div class="sprockets" aria-hidden="true"></div>
+      <div class="filmstrip-track-wrap">
+        <div class="filmstrip-track" id="filmTrack"></div>
+      </div>
+      <div class="sprockets" aria-hidden="true"></div>
+    </footer>
   </div>
 
   <!-- Confirm clear modal -->
   <div class="modal-backdrop" id="clearModal" role="dialog" aria-modal="true">
     <div class="modal-card">
-      <h4 class="modal-title" id="clearModalTitle">清空内心剧场档案？</h4>
+      <h4 class="modal-title" id="clearModalTitle">清空暗房胶片档案？</h4>
       <p class="modal-desc" id="clearModalDesc">此操作将永久删除当前范围的持久化思考记录，无法撤销。</p>
       <div class="modal-actions">
         <button class="btn" id="btnCancelClear" type="button">取消</button>
-        <button class="btn btn-slot-clear" id="btnConfirmClear" type="button" style="width:auto;padding:0 14px;border-color:var(--danger);color:var(--danger);">确认清空</button>
+        <button class="btn btn-clear" id="btnConfirmClear" type="button" style="width:auto;padding:0 14px;border-color:var(--danger);color:var(--danger);">确认清空</button>
       </div>
     </div>
   </div>
@@ -968,25 +1116,27 @@
   <script>
     (function () {
       let bridge = null;
-      const STORAGE_STYLE_KEY = "inner_theater_ui_style_v3";
-      const STORAGE_LENS_KEY = "inner_theater_lens_mode_v3";
+      const STORAGE_STYLE_KEY = "inner_theater_darkroom_style_v1";
+      const STORAGE_LOUPE_KEY = "inner_theater_darkroom_loupe_v1";
 
       const savedStyle = (() => {
         try { return localStorage.getItem(STORAGE_STYLE_KEY) || "serene"; } catch (_) { return "serene"; }
       })();
-      const savedLens = (() => {
-        try { return localStorage.getItem(STORAGE_LENS_KEY) === "1"; } catch (_) { return false; }
+      const savedLoupe = (() => {
+        try { return localStorage.getItem(STORAGE_LOUPE_KEY) === "1"; } catch (_) { return false; }
       })();
 
       const state = {
         style: savedStyle === "te" ? "te" : "serene",
-        lensMode: savedLens,
+        loupeMode: savedLoupe,
         lockedIds: new Set(),
         sessions: [],
         stats: { total_records: 0, total_messages: 0, saved_calls: 0, ignore_count: 0, avg_wait: 0 },
         records: [],
         total: 0,
-        limit: 30,
+        activeIndex: 0,
+        activeRecordId: null,
+        limit: 40,
         offset: 0,
         sessionKey: "",
         action: "",
@@ -995,29 +1145,26 @@
         timer: null,
         loading: false,
         lastSignature: "",
-        knownIds: new Set(),
       };
 
       const $ = (id) => document.getElementById(id);
 
       function applyUiState() {
         document.documentElement.setAttribute("data-style", state.style);
-        $("btnToggleStyle").textContent = state.style === "serene" ? "静谧暖光" : "工业 TE";
-        $("brandSub").textContent = state.style === "serene"
-          ? "深海微光 · 未说出口的念头"
-          : "OPTICAL X-RAY · UNSPOKEN MONOLOGUE";
+        $("btnToggleStyle").textContent = state.style === "serene" ? "静谧暗房" : "工业 TE";
+        $("brandTag").textContent = state.style === "serene"
+          ? "DARKROOM · LIGHT TABLE"
+          : "OPTICAL X-RAY · FILM LAB";
 
-        const lensBtn = $("btnToggleLens");
-        lensBtn.classList.toggle("is-on", state.lensMode);
-        if (state.lensMode) {
-          lensBtn.textContent = state.style === "serene" ? "暖光窥镜" : "X-RAY 镜";
-        } else {
-          lensBtn.textContent = "静读模式";
-        }
+        const loupeBtn = $("btnToggleLoupe");
+        loupeBtn.classList.toggle("is-on", state.loupeMode);
+        loupeBtn.textContent = state.loupeMode
+          ? (state.style === "serene" ? "暖光放大镜" : "X-RAY 镜")
+          : "暗房显影";
 
         try {
           localStorage.setItem(STORAGE_STYLE_KEY, state.style);
-          localStorage.setItem(STORAGE_LENS_KEY, state.lensMode ? "1" : "0");
+          localStorage.setItem(STORAGE_LOUPE_KEY, state.loupeMode ? "1" : "0");
         } catch (_) {}
       }
       applyUiState();
@@ -1065,7 +1212,7 @@
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove("show"), 1700);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
       }
 
       function showError(msg) {
@@ -1074,16 +1221,16 @@
         el.textContent = msg || "";
       }
 
-      function renderStats() {
-        $("statRecords").textContent = state.stats.total_records || 0;
-        $("statMessages").textContent = state.stats.total_messages || 0;
-        $("statSaved").textContent = state.stats.saved_calls || 0;
+      function renderStatus() {
+        const total = state.stats.total_records || 0;
+        const saved = state.stats.saved_calls || 0;
+        $("filmStatus").textContent = `${total} 帧 · 省下 ${saved} 次调用 · ← / → 切帧`;
       }
 
       function renderSessions() {
         const sel = $("sessionSelect");
         const total = state.stats.total_records || 0;
-        let html = `<option value="">全部会话（${total}）</option>`;
+        let html = `<option value="">全部胶卷（${total}）</option>`;
         for (const s of state.sessions) {
           const selected = state.sessionKey === s.session_key ? "selected" : "";
           const count = s.count != null ? ` · ${s.count}` : "";
@@ -1105,28 +1252,41 @@
         return parts.join("\n") || "（无内心独白）";
       }
 
-      function stepNote(t) {
+      function stepMeta(t) {
         if (t.action === "ignore") return "已读不回";
         if (t.action === "fallback") return `降级静候 ${Number(t.wait || 0).toFixed(0)}s`;
         if (t.action === "wait" && Number(t.wait || 0) > 0) return `静候 ${Number(t.wait).toFixed(0)}s`;
         return "";
       }
 
-      /* ---------- 60fps Damped Optical Lens Controller ---------- */
-      let activeRafs = [];
-      function cleanupLensLoops() {
-        for (const cancel of activeRafs) cancel();
-        activeRafs = [];
+      /* Generate deterministic subtle waveform bars for each 35mm frame */
+      function buildWaveBars(r) {
+        const thoughts = Array.isArray(r.thoughts) ? r.thoughts : [];
+        const seed = Number(r.id || 1) + thoughts.length * 7;
+        const bars = [];
+        const count = 11;
+        for (let i = 0; i < count; i++) {
+          const t = thoughts[i % Math.max(1, thoughts.length)];
+          const len = t ? String(t.thought || t.summary || "").length : 12;
+          const h = 4 + ((seed * (i + 3) + len * (i + 1)) % 17);
+          bars.push(`<span class="wave-bar" style="height:${h}px"></span>`);
+        }
+        return bars.join("");
       }
 
-      function attachLens(plateEl, recordId) {
-        const stage = plateEl.querySelector(".lens-stage");
-        const inner = plateEl.querySelector(".lens-inner");
-        const lens = plateEl.querySelector(".optical-lens");
-        const readout = plateEl.querySelector(".lens-readout");
-        if (!stage || !inner || !lens) return;
+      /* ---------- 60fps Damped Darkroom Loupe Controller ---------- */
+      let cancelLoupeRaf = null;
+      function cleanupLoupe() {
+        if (cancelLoupeRaf) { cancelLoupeRaf(); cancelLoupeRaf = null; }
+      }
 
-        const RADIUS = 132;
+      function attachLoupe(stageEl, recordId) {
+        const reveal = stageEl.querySelector(".loupe-reveal");
+        const loupe = stageEl.querySelector(".optical-loupe");
+        const readout = stageEl.querySelector(".loupe-readout");
+        if (!reveal || !loupe) return;
+
+        const RADIUS = 140;
         let targetX = -400, targetY = -400;
         let curX = -400, curY = -400;
         let hovering = false;
@@ -1135,27 +1295,27 @@
         function setLocked(next) {
           if (next) {
             state.lockedIds.add(recordId);
-            plateEl.classList.remove("is-unlocking");
-            plateEl.classList.add("is-locked");
-            lens.classList.remove("is-active");
+            stageEl.classList.remove("is-unlocking");
+            stageEl.classList.add("is-locked");
+            loupe.classList.remove("is-active");
           } else {
             state.lockedIds.delete(recordId);
-            plateEl.classList.add("is-unlocking");
-            plateEl.classList.remove("is-locked");
-            setTimeout(() => plateEl.classList.remove("is-unlocking"), 360);
+            stageEl.classList.add("is-unlocking");
+            stageEl.classList.remove("is-locked");
+            setTimeout(() => stageEl.classList.remove("is-unlocking"), 380);
           }
         }
 
         function tick() {
-          if (!hovering || plateEl.classList.contains("is-locked")) {
+          if (!hovering || stageEl.classList.contains("is-locked")) {
             rafId = 0;
             return;
           }
-          const damp = state.style === "serene" ? 0.16 : 0.2;
+          const damp = state.style === "serene" ? 0.15 : 0.2;
           curX += (targetX - curX) * damp;
           curY += (targetY - curY) * damp;
-          inner.style.clipPath = `circle(${RADIUS}px at ${curX.toFixed(1)}px ${curY.toFixed(1)}px)`;
-          lens.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0)`;
+          reveal.style.clipPath = `circle(${RADIUS}px at ${curX.toFixed(1)}px ${curY.toFixed(1)}px)`;
+          loupe.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0)`;
           if (readout) {
             const rx = String(Math.max(0, Math.round(curX))).padStart(3, "0");
             const ry = String(Math.max(0, Math.round(curY))).padStart(3, "0");
@@ -1168,201 +1328,259 @@
           }
         }
 
-        stage.addEventListener("pointerenter", (e) => {
-          if (e.pointerType === "touch" || plateEl.classList.contains("is-locked")) return;
-          const rect = stage.getBoundingClientRect();
+        stageEl.addEventListener("pointerenter", (e) => {
+          if (e.pointerType === "touch" || stageEl.classList.contains("is-locked")) return;
+          const rect = stageEl.getBoundingClientRect();
           targetX = curX = e.clientX - rect.left;
           targetY = curY = e.clientY - rect.top;
           hovering = true;
-          plateEl.classList.remove("is-unlocking");
-          lens.classList.add("is-active");
-          inner.style.clipPath = `circle(${RADIUS}px at ${curX.toFixed(1)}px ${curY.toFixed(1)}px)`;
-          lens.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0)`;
+          stageEl.classList.remove("is-unlocking");
+          loupe.classList.add("is-active");
+          reveal.style.clipPath = `circle(${RADIUS}px at ${curX.toFixed(1)}px ${curY.toFixed(1)}px)`;
+          loupe.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0)`;
           if (!rafId) rafId = requestAnimationFrame(tick);
         });
 
-        stage.addEventListener("pointermove", (e) => {
-          if (e.pointerType === "touch" || plateEl.classList.contains("is-locked")) return;
-          const rect = stage.getBoundingClientRect();
+        stageEl.addEventListener("pointermove", (e) => {
+          if (e.pointerType === "touch" || stageEl.classList.contains("is-locked")) return;
+          const rect = stageEl.getBoundingClientRect();
           targetX = e.clientX - rect.left;
           targetY = e.clientY - rect.top;
           if (!hovering) {
             hovering = true;
-            lens.classList.add("is-active");
+            loupe.classList.add("is-active");
           }
           if (!rafId) rafId = requestAnimationFrame(tick);
         });
 
-        stage.addEventListener("pointerleave", () => {
+        stageEl.addEventListener("pointerleave", () => {
           hovering = false;
-          lens.classList.remove("is-active");
+          loupe.classList.remove("is-active");
           if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-          if (!plateEl.classList.contains("is-locked")) {
-            plateEl.classList.add("is-unlocking");
-            inner.style.clipPath = `circle(0px at ${curX.toFixed(1)}px ${curY.toFixed(1)}px)`;
-            setTimeout(() => plateEl.classList.remove("is-unlocking"), 360);
+          if (!stageEl.classList.contains("is-locked")) {
+            stageEl.classList.add("is-unlocking");
+            reveal.style.clipPath = `circle(0px at ${curX.toFixed(1)}px ${curY.toFixed(1)}px)`;
+            setTimeout(() => stageEl.classList.remove("is-unlocking"), 380);
           }
         });
 
-        stage.addEventListener("click", (e) => {
-          const rect = stage.getBoundingClientRect();
+        stageEl.addEventListener("click", (e) => {
+          const rect = stageEl.getBoundingClientRect();
           const cx = e.clientX - rect.left;
           const cy = e.clientY - rect.top;
-          inner.style.setProperty("--lx", `${cx.toFixed(1)}px`);
-          inner.style.setProperty("--ly", `${cy.toFixed(1)}px`);
-          const willLock = !plateEl.classList.contains("is-locked");
-          inner.style.clipPath = willLock ? "" : `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
+          reveal.style.setProperty("--lx", `${cx.toFixed(1)}px`);
+          reveal.style.setProperty("--ly", `${cy.toFixed(1)}px`);
+          const willLock = !stageEl.classList.contains("is-locked");
+          reveal.style.clipPath = willLock ? "" : `circle(0px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px)`;
           setLocked(willLock);
         });
 
-        activeRafs.push(() => { if (rafId) cancelAnimationFrame(rafId); });
+        cancelLoupeRaf = () => { if (rafId) cancelAnimationFrame(rafId); };
       }
 
-      function renderRecords(animateMode) {
-        cleanupLensLoops();
-        const box = $("recordsContainer");
+      /* Render the active frame onto the central Light Table */
+      function renderActiveExposure(animateDevelop) {
+        cleanupLoupe();
+        const container = $("exposureContent");
+        $("btnPrevFrame").disabled = !state.records.length || state.activeIndex <= 0;
+        $("btnNextFrame").disabled = !state.records.length || state.activeIndex >= state.records.length - 1;
+
         if (!state.records.length) {
-          box.innerHTML = `
-            <div class="empty-state">
-              <h3>此刻尚无念头落纸</h3>
-              <p>和机器人聊两句后，它回消息前在心里闪过的潜台词会自动沉淀在这里。</p>
+          container.innerHTML = `
+            <div class="empty-darkroom">
+              <h3>暗房里还没有显影的底片</h3>
+              <p>和机器人聊两句后，它回消息前在心里闪过的潜台词会自动冲洗并呈现在看片台上。</p>
             </div>
           `;
           return;
         }
 
-        let html = "";
-        state.records.forEach((r, idx) => {
-          const msgs = Array.isArray(r.messages) ? r.messages : [];
-          const ambient = Array.isArray(r.ambient) ? r.ambient : [];
-          const thoughts = Array.isArray(r.thoughts) ? r.thoughts : [];
-          const rid = String(r.id || idx);
-          const sceneNo = String(state.total - idx).padStart(2, "0");
-          const isLocked = state.lockedIds.has(rid);
-          const isNew = animateMode === "poll" && r.id && !state.knownIds.has(r.id);
-          const animClass = animateMode === "stagger" ? "is-entering" : isNew ? "is-fresh" : "";
-          const delayStyle = animateMode === "stagger" ? `style="--enter-delay:${Math.min(idx, 6) * 45}ms"` : "";
+        const idx = Math.max(0, Math.min(state.activeIndex, state.records.length - 1));
+        state.activeIndex = idx;
+        const r = state.records[idx];
+        state.activeRecordId = r.id != null ? String(r.id) : null;
 
-          const statusBadge = r.final_action === "ignore"
-            ? '<span class="scene-badge ignore">已读不回</span>'
-            : r.final_action === "fallback"
-            ? '<span class="scene-badge fallback">降级</span>'
-            : "";
+        const rid = String(r.id || idx);
+        const frameNo = String(state.total - idx).padStart(2, "0");
+        const msgs = Array.isArray(r.messages) ? r.messages : [];
+        const ambient = Array.isArray(r.ambient) ? r.ambient : [];
+        const thoughts = Array.isArray(r.thoughts) ? r.thoughts : [];
+        const isLocked = state.lockedIds.has(rid);
 
-          const msgsHtml = msgs.length
-            ? msgs.map((m) => `<div class="outer-line">${escapeHtml(m)}</div>`).join("")
-            : '<div class="outer-line" style="opacity:0.45;">（无文本内容）</div>';
+        const badge = r.final_action === "ignore"
+          ? '<span class="imprint-badge ignore">已读不回</span>'
+          : r.final_action === "fallback"
+          ? '<span class="imprint-badge fallback">降级等待</span>'
+          : "";
 
-          const ambientHtml = ambient.length
-            ? `<div class="ambient-note">旁听插话：${escapeHtml(ambient.join("  /  "))}</div>`
-            : "";
+        const msgsHtml = msgs.length
+          ? msgs.map((m) => `<div class="whisper-line">${escapeHtml(m)}</div>`).join("")
+          : '<div class="whisper-line" style="opacity:0.45;">（无文本内容）</div>';
 
-          const thoughtsHtml = thoughts.length
-            ? thoughts.map((t, i) => {
-                const prose = formatThoughtBody(t);
-                const note = stepNote(t);
-                return `
-                  <div class="monologue-entry">
-                    <span class="monologue-idx">${String(i + 1).padStart(2, "0")}</span>
-                    <div class="monologue-body">
-                      <div class="monologue-prose">${escapeHtml(prose)}</div>
-                      ${note ? `<div class="monologue-note">${escapeHtml(note)}</div>` : ""}
-                    </div>
-                  </div>
-                `;
-              }).join("")
-            : '<div class="monologue-prose" style="opacity:0.55;">（本幕未产生思考）</div>';
+        const ambientHtml = ambient.length
+          ? `<div class="ambient-whisper">旁听插话：${escapeHtml(ambient.join("  /  "))}</div>`
+          : "";
 
-          const plateInner = state.lensMode
-            ? `
-              <div class="lens-stage">
-                <div class="lens-surface">
-                  <div class="outer-voice">
-                    <div class="outer-label">来语</div>
-                    ${msgsHtml}
-                    ${ambientHtml}
-                  </div>
-                  <div class="lens-foot">
-                    <span>${ambient.length ? `期间旁听 ${ambient.length} 条` : "表层静默"}</span>
-                    <span class="lens-hint">悬停窥见内心 · 点击定格展开</span>
+        const thoughtsHtml = thoughts.length
+          ? thoughts.map((t, i) => {
+              const prose = formatThoughtBody(t);
+              const meta = stepMeta(t);
+              return `
+                <div class="thought-passage">
+                  <span class="passage-num">${String(i + 1).padStart(2, "0")}</span>
+                  <div class="passage-col">
+                    <div class="passage-text">${escapeHtml(prose)}</div>
+                    ${meta ? `<div class="passage-meta">${escapeHtml(meta)}</div>` : ""}
                   </div>
                 </div>
-                <div class="lens-inner">
-                  <div class="outer-label">内心独白</div>
-                  <div class="monologue-list">${thoughtsHtml}</div>
-                </div>
-                <div class="optical-lens" aria-hidden="true">
-                  <span class="lens-readout">X:000 Y:000</span>
-                </div>
-              </div>
-            `
-            : `
-              <div class="scene-open-body">
-                <div class="outer-voice">
-                  <div class="outer-label">来语</div>
+              `;
+            }).join("")
+          : '<div class="passage-text" style="opacity:0.55;">（本帧未记录内心思考）</div>';
+
+        const bodyHtml = state.loupeMode
+          ? `
+            <div class="loupe-stage ${isLocked ? "is-locked" : ""}" id="loupeStage">
+              <div class="loupe-surface">
+                <div class="negative-whisper">
+                  <div class="micro-kicker">NEGATIVE · 触发来语</div>
                   ${msgsHtml}
                   ${ambientHtml}
                 </div>
-                <hr class="hairline" />
-                <div class="monologue-list">${thoughtsHtml}</div>
+                <div class="loupe-cue">
+                  <span>${ambient.length ? `旁听 ${ambient.length} 条 · ` : ""}${thoughts.length} 轮显影</span>
+                  <span class="loupe-cue-accent">移动放大镜显影内心 · 点击定格展开</span>
+                </div>
               </div>
-            `;
+              <div class="loupe-reveal">
+                <div class="micro-kicker">DEVELOPED · 内心独白</div>
+                <div class="developed-thoughts">${thoughtsHtml}</div>
+              </div>
+              <div class="optical-loupe" aria-hidden="true">
+                <span class="loupe-readout">X:000 Y:000</span>
+              </div>
+            </div>
+          `
+          : `
+            <div class="print-body" id="printBody">
+              <div class="negative-whisper">
+                <div class="micro-kicker">TRIGGER · 触发来语</div>
+                ${msgsHtml}
+                ${ambientHtml}
+              </div>
+              <hr class="light-rule" />
+              <div class="developed-thoughts">${thoughtsHtml}</div>
+            </div>
+          `;
 
+        container.classList.remove("is-developing");
+        container.innerHTML = `
+          <div class="plate-imprint">
+            <div class="imprint-left">
+              <span class="imprint-frame">FRAME ${frameNo} / ${String(state.total).padStart(2, "0")}</span>
+              <span class="imprint-session">${escapeHtml(r.session_label || r.session_key)}</span>
+            </div>
+            <div class="imprint-right">
+              ${badge}
+              <span>${escapeHtml(r.time || "")}</span>
+              <span>${thoughts.length} 念</span>
+            </div>
+          </div>
+          ${bodyHtml}
+        `;
+
+        if (animateDevelop) {
+          void container.offsetWidth;
+          container.classList.add("is-developing");
+        }
+
+        if (state.loupeMode) {
+          const stageEl = $("loupeStage");
+          if (stageEl) attachLoupe(stageEl, rid);
+        }
+      }
+
+      /* Render the bottom 35mm horizontal film strip */
+      function renderFilmStrip(scrollToActive) {
+        const track = $("filmTrack");
+        if (!state.records.length) {
+          track.innerHTML = "";
+          return;
+        }
+
+        let html = "";
+        state.records.forEach((r, idx) => {
+          const frameNo = String(state.total - idx).padStart(2, "0");
+          const activeClass = idx === state.activeIndex ? "active" : "";
+          const kindClass = r.final_action === "ignore"
+            ? "is-ignore"
+            : r.final_action === "fallback"
+            ? "is-fallback"
+            : "";
+          const shortTime = String(r.time || "").split(" ").pop() || "";
           html += `
-            <section class="scene ${animClass}" ${delayStyle}>
-              <div class="scene-header">
-                <div class="scene-id-group">
-                  <span class="scene-num">№ ${sceneNo}</span>
-                  <span class="scene-session">${escapeHtml(r.session_label || r.session_key)}</span>
-                </div>
-                <div class="scene-meta">
-                  ${statusBadge}
-                  <span>${escapeHtml(r.time || "")}</span>
-                  <span>${thoughts.length} 念</span>
-                </div>
+            <button class="film-frame ${activeClass} ${kindClass}" type="button" data-idx="${idx}" title="${escapeHtml(r.session_label || "")}">
+              <div class="frame-top">
+                <span class="frame-no">#${frameNo}</span>
+                <span>${escapeHtml(shortTime)}</span>
               </div>
-              <div class="scene-plate ${isLocked ? "is-locked" : ""}" data-rid="${escapeHtml(rid)}">
-                ${plateInner}
-              </div>
-            </section>
+              <div class="frame-wave" aria-hidden="true">${buildWaveBars(r)}</div>
+              <div class="frame-foot">${escapeHtml(r.session_label || r.session_key)}</div>
+            </button>
           `;
         });
 
         if (state.records.length < state.total) {
           html += `
-            <div class="load-more-wrap">
-              <button class="btn" id="btnLoadMore" type="button" style="padding:0 18px;">继续翻阅（${state.records.length} / ${state.total}）</button>
-            </div>
+            <button class="film-more" id="btnLoadMoreFilm" type="button">
+              <span>拉出更多胶片</span>
+              <span style="font-family:var(--mono);font-size:10px;opacity:0.7;">${state.records.length}/${state.total}</span>
+            </button>
           `;
         }
 
-        box.innerHTML = html;
-        state.records.forEach((r) => { if (r.id) state.knownIds.add(r.id); });
+        track.innerHTML = html;
 
-        if (state.lensMode) {
-          box.querySelectorAll(".scene-plate").forEach((plateEl) => {
-            attachLens(plateEl, plateEl.getAttribute("data-rid") || "");
+        track.querySelectorAll(".film-frame").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-idx") || 0);
+            selectFrame(idx, true);
           });
-        }
+        });
 
-        const moreBtn = $("btnLoadMore");
+        const moreBtn = $("btnLoadMoreFilm");
         if (moreBtn) {
           moreBtn.addEventListener("click", () => {
             state.offset = state.records.length;
-            loadRecords(true, false, false);
+            loadRecords(true, false);
           });
         }
+
+        if (scrollToActive) {
+          const activeEl = track.querySelector(".film-frame.active");
+          if (activeEl) {
+            activeEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+          }
+        }
+      }
+
+      function selectFrame(idx, animate) {
+        if (!state.records.length) return;
+        const clamped = Math.max(0, Math.min(idx, state.records.length - 1));
+        if (clamped === state.activeIndex && !animate) return;
+        state.activeIndex = clamped;
+        renderActiveExposure(animate);
+        renderFilmStrip(true);
       }
 
       async function loadSessions() {
         const data = await bridge.apiGet("sessions", { limit: 100 });
         state.sessions = Array.isArray(data?.sessions) ? data.sessions : [];
         state.stats = data?.stats || state.stats;
-        renderStats();
+        renderStatus();
         renderSessions();
       }
 
-      async function loadRecords(append, animateStagger, isPoll) {
+      async function loadRecords(append, isPoll) {
         const data = await bridge.apiGet("records", {
           session_key: state.sessionKey,
           action: state.action,
@@ -1372,18 +1590,36 @@
         });
         const items = Array.isArray(data?.records) ? data.records : [];
         const total = Number(data?.total || 0);
-        const sig = `${state.lensMode}|${state.sessionKey}|${state.action}|${state.query}|${total}|${items.map((x) => x.id).join(",")}`;
+        const sig = `${state.sessionKey}|${state.action}|${state.query}|${total}|${items.map((x) => x.id).join(",")}`;
         if (!append && isPoll && sig === state.lastSignature) return;
+
+        const prevFirstId = state.records[0]?.id ?? null;
+        const wasOnLatest = state.activeIndex === 0;
+        const anchoredId = state.activeRecordId;
+
         state.total = total;
         if (append) {
           state.records = state.records.concat(items);
           state.lastSignature = "";
-          renderRecords("none");
+          renderFilmStrip(false);
+          $("btnNextFrame").disabled = state.activeIndex >= state.records.length - 1;
+          return;
+        }
+
+        state.offset = 0;
+        state.records = items;
+        state.lastSignature = sig;
+
+        const hasNewHead = isPoll && prevFirstId != null && items[0]?.id !== prevFirstId;
+        if (isPoll && !wasOnLatest && anchoredId != null) {
+          const foundIdx = items.findIndex((x) => String(x.id) === anchoredId);
+          state.activeIndex = foundIdx >= 0 ? foundIdx : 0;
+          renderFilmStrip(false);
+          if (hasNewHead) showToast("胶片卷已冲洗入一帧新内心");
         } else {
-          state.offset = 0;
-          state.records = items;
-          state.lastSignature = sig;
-          renderRecords(animateStagger ? "stagger" : isPoll ? "poll" : "none");
+          state.activeIndex = 0;
+          renderActiveExposure(true);
+          renderFilmStrip(true);
         }
       }
 
@@ -1398,10 +1634,10 @@
           showError("");
           await Promise.all([
             loadSessions(),
-            loadRecords(false, !isPoll && !state.lastSignature, isPoll),
+            loadRecords(false, isPoll),
           ]);
         } catch (err) {
-          showError(`读取档案失败：${err?.message || err}`);
+          showError(`读取胶片档案失败：${err?.message || err}`);
         } finally {
           state.loading = false;
           if (!isPoll) {
@@ -1421,21 +1657,56 @@
       }
 
       function bindUI() {
-        // Pure CSS-skin switch: zero layout shift, zero DOM rebuild!
+        // Pure CSS-skin switch: 0px layout shift!
         $("btnToggleStyle").addEventListener("click", () => {
           state.style = state.style === "serene" ? "te" : "serene";
           applyUiState();
-          showToast(state.style === "serene" ? "已切换 · 静谧暖光" : "MODE // SWISS × TE");
+          showToast(state.style === "serene" ? "已切换 · 静谧暗房" : "MODE // TE FILM LAB");
         });
 
-        $("btnToggleLens").addEventListener("click", () => {
-          state.lensMode = !state.lensMode;
-          if (!state.lensMode) state.lockedIds.clear();
+        $("btnToggleLoupe").addEventListener("click", () => {
+          state.loupeMode = !state.loupeMode;
+          if (!state.loupeMode) state.lockedIds.clear();
           applyUiState();
-          state.lastSignature = "";
-          renderRecords("none");
-          showToast(state.lensMode ? "光学窥镜已开启 · 悬停窥见内心" : "已切回舒展静读");
+          renderActiveExposure(true);
+          showToast(state.loupeMode ? "暗房放大镜已就位 · 移动显影内心" : "已切回暗房直显模式");
         });
+
+        $("btnPrevFrame").addEventListener("click", () => selectFrame(state.activeIndex - 1, true));
+        $("btnNextFrame").addEventListener("click", () => selectFrame(state.activeIndex + 1, true));
+
+        // Keyboard ← / → frame stepping
+        document.addEventListener("keydown", (e) => {
+          if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) return;
+          if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            selectFrame(state.activeIndex - 1, true);
+          } else if (e.key === "ArrowRight") {
+            e.preventDefault();
+            selectFrame(state.activeIndex + 1, true);
+          }
+        });
+
+        // Horizontal wheel scrolling on 35mm film strip
+        $("filmTrack").addEventListener("wheel", (e) => {
+          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault();
+            $("filmTrack").scrollLeft += e.deltaY * 1.1;
+          }
+        }, { passive: false });
+
+        // Gentle wheel stepping on light table when print content doesn't need scrolling
+        let wheelLock = 0;
+        $("lightTable").addEventListener("wheel", (e) => {
+          const printBody = $("printBody");
+          if (printBody && printBody.scrollHeight > printBody.clientHeight + 4) return;
+          const now = Date.now();
+          if (now - wheelLock < 260) return;
+          if (Math.abs(e.deltaY) < 18) return;
+          wheelLock = now;
+          if (e.deltaY > 0) selectFrame(state.activeIndex + 1, true);
+          else selectFrame(state.activeIndex - 1, true);
+        }, { passive: true });
 
         $("btnRefresh").addEventListener("click", () => {
           state.lastSignature = "";
@@ -1448,19 +1719,20 @@
           btn.classList.toggle("is-on", state.autoRefresh);
           $("autoRefreshLabel").textContent = state.autoRefresh ? "实时" : "暂停";
           setupAutoRefresh();
-          showToast(state.autoRefresh ? "已开启实时静默同步" : "已暂停自动同步");
+          showToast(state.autoRefresh ? "已开启实时冲洗同步" : "已暂停自动同步");
         });
 
         $("sessionSelect").addEventListener("change", (e) => {
           state.sessionKey = e.target.value || "";
           state.offset = 0;
+          state.activeIndex = 0;
           state.lastSignature = "";
-          loadRecords(false, true, false).catch((err) => showError(`切换会话失败：${err?.message || err}`));
+          loadRecords(false, false).catch((err) => showError(`切换胶卷失败：${err?.message || err}`));
         });
 
         $("btnClear").addEventListener("click", () => {
           const targetText = state.sessionKey ? "当前会话的" : "全部";
-          $("clearModalTitle").textContent = `清空${targetText}内心剧场档案？`;
+          $("clearModalTitle").textContent = `清空${targetText}暗房胶片档案？`;
           $("clearModalDesc").textContent = `此操作将永久删除${targetText}持久化思考记录，无法撤销。`;
           $("clearModal").classList.add("open");
         });
@@ -1476,11 +1748,12 @@
             showError("");
             await bridge.apiPost("clear", { session_key: state.sessionKey });
             state.offset = 0;
+            state.activeIndex = 0;
+            state.activeRecordId = null;
             state.lastSignature = "";
-            state.knownIds.clear();
             state.lockedIds.clear();
             await refreshAll(false);
-            showToast("档案已清空");
+            showToast("胶片档案已清空");
           } catch (err) {
             showError(`清空失败：${err?.message || err}`);
           }
@@ -1492,19 +1765,21 @@
           searchTimer = setTimeout(() => {
             state.query = (e.target.value || "").trim();
             state.offset = 0;
+            state.activeIndex = 0;
             state.lastSignature = "";
-            loadRecords(false, true, false).catch((err) => showError(`检索失败：${err?.message || err}`));
+            loadRecords(false, false).catch((err) => showError(`检索失败：${err?.message || err}`));
           }, 220);
         });
 
-        $("actionTabs").querySelectorAll(".tab").forEach((btn) => {
+        $("actionTabs").querySelectorAll(".pill").forEach((btn) => {
           btn.addEventListener("click", () => {
-            $("actionTabs").querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+            $("actionTabs").querySelectorAll(".pill").forEach((b) => b.classList.remove("active"));
             btn.classList.add("active");
             state.action = btn.getAttribute("data-action") || "";
             state.offset = 0;
+            state.activeIndex = 0;
             state.lastSignature = "";
-            loadRecords(false, true, false).catch((err) => showError(`筛选失败：${err?.message || err}`));
+            loadRecords(false, false).catch((err) => showError(`筛选失败：${err?.message || err}`));
           });
         });
       }

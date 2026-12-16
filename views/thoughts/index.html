@@ -848,7 +848,16 @@
       border-radius: var(--frame-radius);
     }
 
-    .loupe-stage.is-locked { cursor: pointer; }
+    .loupe-stage.is-locked {
+      cursor: pointer;
+      overflow-x: hidden;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .loupe-stage.is-locked .optical-loupe {
+      display: none;
+    }
 
     .loupe-surface {
       padding: 10px 4px 14px;
@@ -898,6 +907,8 @@
 
     .loupe-stage.is-locked .loupe-reveal {
       position: relative;
+      inset: auto;
+      overflow-y: visible;
       clip-path: circle(150% at var(--lx, 50%) var(--ly, 50%));
       transition: clip-path 0.56s var(--ease-out);
       border: 1px solid var(--border);
@@ -1199,6 +1210,7 @@
     }
 
     .film-more:hover { border-color: var(--accent); color: var(--accent-bright); background: var(--accent-faint); }
+    .film-more:disabled { opacity: 0.45; cursor: wait; }
 
     .spin { animation: spin 0.75s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
@@ -1430,6 +1442,11 @@
         autoRefresh: true,
         timer: null,
         loading: false,
+        loadingMore: false,
+        loadingMoreSeq: 0,
+        recordsReqSeq: 0,
+        sessionsReqSeq: 0,
+        refreshSeq: 0,
         lastSignature: "",
       };
 
@@ -1657,6 +1674,7 @@
             loupe.classList.remove("is-active");
           } else {
             state.lockedIds.delete(recordId);
+            stageEl.scrollTop = 0;
             stageEl.classList.add("is-unlocking");
             stageEl.classList.remove("is-locked");
             setTimeout(() => stageEl.classList.remove("is-unlocking"), 380);
@@ -1743,6 +1761,7 @@
         $("btnNextFrame").disabled = !state.records.length || state.activeIndex >= state.records.length - 1;
 
         if (!state.records.length) {
+          state.activeRecordId = null;
           container.innerHTML = `
             <div class="empty-darkroom">
               <h3>当前胶卷里还没有显影的底片</h3>
@@ -1949,8 +1968,9 @@
         const moreBtn = $("btnLoadMoreFilm");
         if (moreBtn) {
           moreBtn.addEventListener("click", () => {
+            if (state.loadingMore) return;
             state.offset = state.records.length;
-            loadRecords(true, false);
+            loadRecords(true, false).catch((err) => showError(`加载更多胶片失败：${err?.message || err}`));
           });
         }
 
@@ -1972,58 +1992,135 @@
       }
 
       async function loadSessions() {
+        const seq = ++state.sessionsReqSeq;
         const data = await bridge.apiGet("sessions", { limit: 200 });
+        if (seq !== state.sessionsReqSeq) return;
         state.sessions = Array.isArray(data?.sessions) ? data.sessions : [];
         state.stats = data?.stats || state.stats;
         renderArchiveRail();
         renderStatus();
       }
 
+      function syncExposureChrome() {
+        $("btnPrevFrame").disabled = !state.records.length || state.activeIndex <= 0;
+        $("btnNextFrame").disabled = !state.records.length || state.activeIndex >= state.records.length - 1;
+        const frameEl = $("exposureContent")?.querySelector(".imprint-frame");
+        if (frameEl && state.records.length) {
+          const frameNo = String(state.total - state.activeIndex).padStart(2, "0");
+          frameEl.textContent = `FRAME ${frameNo} / ${String(state.total).padStart(2, "0")}`;
+        }
+      }
+
       async function loadRecords(append, isPoll) {
-        const data = await bridge.apiGet("records", {
-          session_key: state.sessionKey,
-          action: state.action,
-          q: state.query,
-          limit: state.limit,
-          offset: append ? state.offset : 0,
-        });
-        const items = Array.isArray(data?.records) ? data.records : [];
-        const total = Number(data?.total || 0);
-        const sig = `${state.sessionKey}|${state.action}|${state.query}|${total}|${items.map((x) => x.id).join(",")}`;
-        if (!append && isPoll && sig === state.lastSignature) return;
+        if (append && state.loadingMore) return;
 
-        const prevFirstId = state.records[0]?.id ?? null;
-        const wasOnLatest = state.activeIndex === 0;
-        const anchoredId = state.activeRecordId;
-
-        state.total = total;
+        const seq = ++state.recordsReqSeq;
         if (append) {
-          state.records = state.records.concat(items);
-          state.lastSignature = "";
-          renderFilmStrip(false);
-          $("btnNextFrame").disabled = state.activeIndex >= state.records.length - 1;
-          return;
+          state.loadingMore = true;
+          state.loadingMoreSeq = seq;
+          const moreBtn = $("btnLoadMoreFilm");
+          if (moreBtn) moreBtn.disabled = true;
+        } else {
+          state.loadingMore = false;
+          state.loadingMoreSeq = 0;
+          const moreBtn = $("btnLoadMoreFilm");
+          if (moreBtn) moreBtn.disabled = false;
         }
 
-        state.offset = 0;
-        state.records = items;
-        state.lastSignature = sig;
+        const reqSessionKey = state.sessionKey;
+        const reqAction = state.action;
+        const reqQuery = state.query;
+        const reqOffset = append ? state.offset : 0;
 
-        const hasNewHead = isPoll && prevFirstId != null && items[0]?.id !== prevFirstId;
-        if (isPoll && !wasOnLatest && anchoredId != null) {
-          const foundIdx = items.findIndex((x) => String(x.id) === anchoredId);
-          state.activeIndex = foundIdx >= 0 ? foundIdx : 0;
-          renderFilmStrip(false);
-          if (hasNewHead) showToast("胶片卷已冲洗入一帧新内心");
-        } else {
-          state.activeIndex = 0;
-          renderActiveExposure(true);
-          renderFilmStrip(true);
+        try {
+          const data = await bridge.apiGet("records", {
+            session_key: reqSessionKey,
+            action: reqAction,
+            q: reqQuery,
+            limit: state.limit,
+            offset: reqOffset,
+          });
+          if (
+            seq !== state.recordsReqSeq ||
+            reqSessionKey !== state.sessionKey ||
+            reqAction !== state.action ||
+            reqQuery !== state.query
+          ) {
+            return;
+          }
+
+          const items = Array.isArray(data?.records) ? data.records : [];
+          const total = Number(data?.total || 0);
+          const sig = `${reqSessionKey}|${reqAction}|${reqQuery}|${total}|${items.map((x) => x.id).join(",")}`;
+          if (!append && isPoll && sig === state.lastSignature) return;
+
+          const prevFirstId = state.records[0]?.id ?? null;
+          const wasOnLatest = state.activeIndex === 0;
+          const anchoredId = state.activeRecordId;
+
+          state.total = total;
+          if (append) {
+            const seenIds = new Set();
+            for (const r of state.records) {
+              if (r && r.id != null && r.id !== 0) {
+                seenIds.add(String(r.id));
+              }
+            }
+            const freshItems = items.filter((x) => {
+              if (!x) return false;
+              if (x.id != null && x.id !== 0) {
+                const key = String(x.id);
+                if (seenIds.has(key)) return false;
+                seenIds.add(key);
+              }
+              return true;
+            });
+            state.records = state.records.concat(freshItems);
+            state.lastSignature = "";
+            renderFilmStrip(false);
+            syncExposureChrome();
+            return;
+          }
+
+          state.offset = 0;
+          state.records = items;
+          state.lastSignature = sig;
+
+          const hasNewHead = isPoll && prevFirstId != null && items[0]?.id !== prevFirstId;
+          if (isPoll && !wasOnLatest && anchoredId != null) {
+            const foundIdx = items.findIndex((x) => String(x.id) === anchoredId);
+            if (foundIdx === -1) {
+              state.activeIndex = 0;
+              renderActiveExposure(false);
+              renderFilmStrip(false);
+            } else {
+              state.activeIndex = foundIdx;
+              renderFilmStrip(false);
+              if ($("exposureContent")?.querySelector(".imprint-frame")) {
+                syncExposureChrome();
+              } else {
+                renderActiveExposure(false);
+              }
+            }
+            if (hasNewHead) showToast("胶片卷已冲洗入一帧新内心");
+          } else {
+            state.activeIndex = 0;
+            renderActiveExposure(true);
+            renderFilmStrip(true);
+          }
+        } finally {
+          if (append && seq === state.loadingMoreSeq) {
+            state.loadingMore = false;
+            state.loadingMoreSeq = 0;
+          }
+          const moreBtn = $("btnLoadMoreFilm");
+          if (moreBtn) moreBtn.disabled = state.loadingMore;
         }
       }
 
       async function refreshAll(isPoll) {
-        if (state.loading) return;
+        if (isPoll && state.loading) return;
+        const rSeq = ++state.refreshSeq;
         state.loading = true;
         if (!isPoll) {
           $("btnRefresh").disabled = true;
@@ -2036,10 +2133,12 @@
             loadRecords(false, isPoll),
           ]);
         } catch (err) {
-          showError(`读取胶片档案失败：${err?.message || err}`);
+          if (rSeq === state.refreshSeq) {
+            showError(`读取胶片档案失败：${err?.message || err}`);
+          }
         } finally {
-          state.loading = false;
-          if (!isPoll) {
+          if (rSeq === state.refreshSeq) {
+            state.loading = false;
             $("btnRefresh").disabled = false;
             $("refreshIcon").classList.remove("spin");
           }
@@ -2114,6 +2213,11 @@
         $("lightTable").addEventListener("wheel", (e) => {
           const printBody = $("printBody");
           if (printBody && printBody.scrollHeight > printBody.clientHeight + 4) return;
+          const loupeStage = $("loupeStage");
+          if (loupeStage && loupeStage.classList.contains("is-locked") && loupeStage.scrollHeight > loupeStage.clientHeight + 4) return;
+          const targetEl = e.target instanceof Element ? e.target : null;
+          const loupeReveal = targetEl ? targetEl.closest(".loupe-reveal") : null;
+          if (loupeReveal && loupeReveal.scrollHeight > loupeReveal.clientHeight + 4) return;
           const now = Date.now();
           if (now - wheelLock < 260) return;
           if (Math.abs(e.deltaY) < 18) return;
@@ -2153,6 +2257,9 @@
           try {
             showError("");
             await bridge.apiPost("clear", { session_key: state.sessionKey });
+            if (state.sessionKey) {
+              state.sessionKey = "";
+            }
             state.offset = 0;
             state.activeIndex = 0;
             state.activeRecordId = null;
@@ -2172,6 +2279,7 @@
             state.query = (e.target.value || "").trim();
             state.offset = 0;
             state.activeIndex = 0;
+            state.activeRecordId = null;
             state.lastSignature = "";
             loadRecords(false, false).catch((err) => showError(`检索失败：${err?.message || err}`));
           }, 220);
@@ -2184,6 +2292,7 @@
             state.action = btn.getAttribute("data-action") || "";
             state.offset = 0;
             state.activeIndex = 0;
+            state.activeRecordId = null;
             state.lastSignature = "";
             loadRecords(false, false).catch((err) => showError(`筛选失败：${err?.message || err}`));
           });

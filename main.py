@@ -61,6 +61,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 import json
+import math
 import random
 import re
 import sqlite3
@@ -130,6 +131,9 @@ THINK_SYSTEM_PROMPT_HUMAN = (
 _DECISION_MARKER = re.compile(
     r"<<\s*(reply|wait|ignore)(?:\s+([^\s>]{1,12}))?\s*>>", re.IGNORECASE
 )
+# Reasoning blocks emitted by thinking models (e.g. DeepSeek/Qwen) that must be
+# stripped before extracting either human monologues or structured JSON.
+_THINK_TAG_TOKEN_RE = re.compile(r"</?think(?:\s[^>]*)?>", re.IGNORECASE)
 # Bounds for read-only group ambient interjections recorded while a window waits.
 AMBIENT_LIMIT = 8
 AMBIENT_CHARS = 120
@@ -368,6 +372,26 @@ def _normalize_human_thought(text: str) -> str:
     return "\n".join(line for line in lines if line).strip()
 
 
+def _strip_think_tags(raw: str) -> str:
+    """Strip paired, nested, unclosed, and stray <think> tags in O(N) time."""
+    text = raw or ""
+    parts: list[str] = []
+    depth = 0
+    pos = 0
+    for match in _THINK_TAG_TOKEN_RE.finditer(text):
+        if depth == 0:
+            parts.append(text[pos : match.start()])
+        if text[match.start() + 1] == "/":
+            if depth > 0:
+                depth -= 1
+        else:
+            depth += 1
+        pos = match.end()
+    if depth == 0:
+        parts.append(text[pos:])
+    return "".join(parts).strip()
+
+
 def parse_verdict(
     raw: str, human: bool, random_wait: float
 ) -> tuple[str, list[str], str, list[str], str, float] | None:
@@ -385,6 +409,7 @@ def parse_verdict(
         (thought, points, summary, questions, action, wait), or None when
         nothing usable can be parsed.
     """
+    raw = _strip_think_tags(raw)
     loaded = None
     start, end = raw.find("{"), raw.rfind("}")
     if 0 <= start < end:
@@ -400,8 +425,9 @@ def parse_verdict(
         marker = matches[-1] if matches else None
         if marker is not None:
             # The marker closes the reply, so anything after it is noise
-            # (a stray period, a repeated marker); keep the monologue only.
-            thought = raw[: marker.start()].strip()
+            # (a stray period, a repeated marker); keep the monologue only and
+            # strip any stray earlier markers from the prose as well.
+            thought = _DECISION_MARKER.sub("", raw[: marker.start()]).strip()
             action = marker.group(1).lower()
             try:
                 wait = float(marker.group(2) or 0)
@@ -439,6 +465,8 @@ def parse_verdict(
                 return thought, [], "", [], "wait", random_wait
 
         thought = _normalize_human_thought(thought)
+        if not thought or len(thought) > 2000:
+            return None
         if action in ("reply", "ignore"):
             if not (0 < wait < 3600):
                 wait = THINK_REPLY_PAUSE
@@ -451,22 +479,57 @@ def parse_verdict(
 
     if loaded is None:
         return None
-    raw_points = loaded.get("points", [])
-    if isinstance(raw_points, str):
-        raw_points = [raw_points]
-    points = [str(p).strip() for p in raw_points if str(p).strip()]
-    summary = str(loaded.get("summary", "")).strip()
-    raw_questions = loaded.get("questions", [])
-    if isinstance(raw_questions, str):
-        raw_questions = [raw_questions]
-    questions = [str(q).strip() for q in raw_questions if str(q).strip()]
+    raw_points = loaded.get("points")
+    if raw_points is None:
+        points: list[str] = []
+    elif isinstance(raw_points, str):
+        p_text = raw_points.strip()
+        points = [p_text] if p_text else []
+    elif isinstance(raw_points, list):
+        if any(not isinstance(p, str) for p in raw_points):
+            return None
+        points = [p.strip() for p in raw_points if p.strip()]
+    else:
+        return None
+
+    raw_summary = loaded.get("summary")
+    if raw_summary is None:
+        summary = ""
+    elif isinstance(raw_summary, str):
+        summary = raw_summary.strip()
+    else:
+        return None
+
+    raw_questions = loaded.get("questions")
+    if raw_questions is None:
+        questions: list[str] = []
+    elif isinstance(raw_questions, str):
+        q_text = raw_questions.strip()
+        questions = [q_text] if q_text else []
+    elif isinstance(raw_questions, list):
+        if any(not isinstance(q, str) for q in raw_questions):
+            return None
+        questions = [q.strip() for q in raw_questions if q.strip()]
+    else:
+        return None
+
+    if not points and not summary and not questions:
+        return None
+    if len(points) > 30 or len(questions) > 30:
+        return None
+    if len("\n".join([*points, summary, *questions])) > 2000:
+        return None
     action = str(loaded.get("action", "wait")).strip().lower()
     if action not in ("reply", "wait", "ignore"):
         action = "wait"
-    try:
-        wait = float(loaded.get("wait"))
-    except (TypeError, ValueError):
+    raw_wait = loaded.get("wait")
+    if isinstance(raw_wait, bool):
         wait = 0.0
+    else:
+        try:
+            wait = float(raw_wait)
+        except (TypeError, ValueError):
+            wait = 0.0
     # json.loads accepts NaN/Infinity; reject absurd values so the deadline
     # stays a sane finite number. A missing wait is fatal only when the model
     # actually wants us to keep waiting.
@@ -502,7 +565,6 @@ class MergeWindow:
         first_message: str = "",
         leader_order: tuple[int, int, int] = (0, 0, 0),
         leader_images: list[str] | None = None,
-        leader_message_id: str = "",
     ) -> None:
         """Create a window whose first quiet period is already running.
 
@@ -512,12 +574,10 @@ class MergeWindow:
             first_message: The leader's text or attachment outline.
             leader_order: Arrival key used to restore actual sending order.
             leader_images: Images already attached to the leader's host request.
-            leader_message_id: Platform message ID of the leader event.
         """
         self.first_message = first_message
         self.leader_order = leader_order
         self.leader_images = list(leader_images or [])
-        self.last_message_id = str(leader_message_id or "")
         self.buffer: list[BufferedMessage] = []
         self.earlier: list[BufferedMessage] = []
         # Read-only group interjections from other members while this window is
@@ -552,7 +612,6 @@ class MergeWindow:
         text: str,
         images: list[str],
         extras: list[str],
-        message_id: str = "",
     ) -> None:
         """Keep a follow-up's text and images together and wake the leader.
 
@@ -561,7 +620,6 @@ class MergeWindow:
             text: Plain text or attachment outline, empty for image-only input.
             images: Image URLs or file paths belonging to this message.
             extras: Labels for unsupported attachments.
-            message_id: Platform message ID of this follow-up, if available.
         """
         lines = [f"- {text}"] if text else []
         if images and not text:
@@ -570,8 +628,6 @@ class MergeWindow:
         if lines:
             self.buffer.append(BufferedMessage(order, lines, list(images)))
             self.unseen += 1
-        if message_id:
-            self.last_message_id = str(message_id)
         self.last_activity = time.monotonic()
         self.wakeup.set()
 
@@ -736,6 +792,54 @@ def match_thought_command(
         # Match bare <trigger> when the message is already an @/wake command.
         if is_wake and msg_lower == trig_lower:
             return True
+    return False
+
+
+def _is_private_chat(event: object, default: bool = False) -> bool:
+    """Safely call ``event.is_private_chat()`` without letting broken adapters crash."""
+    if event is None:
+        return default
+    fn = getattr(event, "is_private_chat", None)
+    if not callable(fn):
+        return default
+    try:
+        return bool(fn())
+    except Exception as e:
+        logger.warning(
+            f"[merge] cannot tell the chat type ({e}); assuming {'private' if default else 'group'}"
+        )
+        return default
+
+
+def _record_matches_query(record: dict, q_lower: str) -> bool:
+    """Return True if any user-visible text field in ``record`` contains ``q_lower``."""
+    needle = (q_lower or "").casefold()
+    if not needle:
+        return True
+    for field in ("session_label", "sender_label"):
+        val = record.get(field)
+        if val and needle in str(val).casefold():
+            return True
+    for list_field in ("messages", "ambient"):
+        for item in record.get(list_field) or ():
+            if item is not None and needle in str(item).casefold():
+                return True
+    for thought in record.get("thoughts") or ():
+        if not isinstance(thought, dict):
+            continue
+        for key in ("thought", "summary"):
+            val = thought.get(key)
+            if val and needle in str(val).casefold():
+                return True
+        for list_key in ("points", "questions"):
+            vals = thought.get(list_key)
+            if isinstance(vals, str):
+                if needle in vals.casefold():
+                    return True
+            elif isinstance(vals, (list, tuple)):
+                for item in vals:
+                    if item is not None and needle in str(item).casefold():
+                        return True
     return False
 
 
@@ -1030,32 +1134,46 @@ class ThoughtHistoryStore:
         if action in ("reply", "ignore", "fallback"):
             clauses.append("final_action = ?")
             params.append(action)
-        if query:
-            like = f"%{query}%"
-            clauses.append(
-                "(messages_json LIKE ? OR thoughts_json LIKE ? OR ambient_json LIKE ? OR session_label LIKE ? OR sender_label LIKE ?)"
-            )
-            params.extend([like, like, like, like, like])
+        q = (query or "").strip()
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         lim = max(1, min(int(limit), 200))
         off = max(0, int(offset))
         with self._lock:
-            total = int(
-                self._conn.execute(
-                    f"SELECT COUNT(*) FROM thought_records {where}", params
-                ).fetchone()[0]
-            )
-            rows = self._conn.execute(
-                f"""
-                SELECT * FROM thought_records
-                {where}
-                ORDER BY created_at DESC, id DESC
-                LIMIT ? OFFSET ?
-                """,
-                [*params, lim, off],
-            ).fetchall()
+            if not q:
+                total = int(
+                    self._conn.execute(
+                        f"SELECT COUNT(*) FROM thought_records {where}", params
+                    ).fetchone()[0]
+                )
+                rows = self._conn.execute(
+                    f"""
+                    SELECT * FROM thought_records
+                    {where}
+                    ORDER BY created_at DESC, id DESC
+                    LIMIT ? OFFSET ?
+                    """,
+                    [*params, lim, off],
+                ).fetchall()
+                records = [self._row_to_dict(r) for r in rows]
+            else:
+                rows = self._conn.execute(
+                    f"""
+                    SELECT * FROM thought_records
+                    {where}
+                    ORDER BY created_at DESC, id DESC
+                    """,
+                    params,
+                ).fetchall()
+                q_folded = q.casefold()
+                matched = [
+                    rec
+                    for rec in (self._row_to_dict(r) for r in rows)
+                    if _record_matches_query(rec, q_folded)
+                ]
+                total = len(matched)
+                records = matched[off : off + lim]
         return {
-            "records": [self._row_to_dict(r) for r in rows],
+            "records": records,
             "total": total,
             "limit": lim,
             "offset": off,
@@ -1108,9 +1226,10 @@ class ReplyMergePlugin(Star):
         # merge_tail and are generating; lets a newer window drop the
         # stale reply instead of sending two answers back to back.
         self.inflight: dict[str, tuple[MergeWindow, float]] = {}
-        # merge_key -> in-flight windows whose replies must be blanked
-        # when they land, because a newer window will answer everything.
-        self.stale: dict[str, set[MergeWindow]] = {}
+        # merge_key -> {MergeWindow: marked_at} for in-flight windows whose
+        # replies must be blanked when they land, because a newer window will
+        # answer everything.
+        self.stale: dict[str, dict[MergeWindow, float]] = {}
         # Bounds concurrent thought passes across all windows so a group
         # burst cannot trip the provider's rate limit on every window at
         # once; see THINK_MAX_CONCURRENT.
@@ -1121,6 +1240,7 @@ class ReplyMergePlugin(Star):
         # merge_key -> latest finished chain, kept for the show_thoughts
         # command; bounded so a long-running bot does not grow it forever.
         self.last_chain: dict[str, dict] = {}
+        self._mem_record_seq = 0
         # merge_key -> [(monotonic_ts, thought_text)] for short-term private
         # mood continuity across adjacent windows (never persisted to history).
         self.mood_memory: dict[str, list[tuple[float, str]]] = {}
@@ -1199,52 +1319,105 @@ class ReplyMergePlugin(Star):
         except Exception as exc:
             logger.warning(f"[merge] failed to register WebUI APIs: {exc}")
 
+    def _thought_history_limit(self) -> int:
+        """Parse configured thought_history_limit; non-numeric falls back to default."""
+        raw = self.config.get("thought_history_limit", DEFAULT_THOUGHT_HISTORY_LIMIT)
+        if raw is None or isinstance(raw, bool):
+            return DEFAULT_THOUGHT_HISTORY_LIMIT
+        try:
+            return int(raw)
+        except (TypeError, ValueError):
+            return DEFAULT_THOUGHT_HISTORY_LIMIT
+
+    def _persistence_enabled(self) -> bool:
+        """Return True when SQLite thought history persistence is active."""
+        return self.history_store is not None and self._thought_history_limit() > 0
+
     def api_sessions(self, limit: int = 100) -> dict:
         """Return session summaries and stats for the WebUI."""
-        if self.history_store is not None:
+        if self._persistence_enabled():
             return self.history_store.list_sessions(limit=limit)
-        sessions = []
+        lim = max(1, min(int(limit), 500))
+        grouped: dict[str, dict] = {}
+        total_records = 0
         total_messages = 0
         saved_calls = 0
         ignore_count = 0
         fallback_count = 0
-        for key, chain in reversed(list(self.last_chain.items())):
+        total_wait_sum = 0.0
+        for seq_idx, (key, chain) in enumerate(self.last_chain.items(), start=1):
+            if not isinstance(chain, dict):
+                continue
+            total_records += 1
             msgs = chain.get("messages") or []
             thoughts = chain.get("thoughts") or []
-            total_messages += len(msgs)
-            if len(msgs) > 1:
-                saved_calls += len(msgs) - 1
+            merged_count = int(chain.get("merged_count") or len(msgs))
+            total_messages += merged_count
+            if merged_count > 1:
+                saved_calls += merged_count - 1
             action = str(chain.get("final_action") or "reply")
             if action == "ignore":
                 ignore_count += 1
             elif action == "fallback":
                 fallback_count += 1
+            total_wait_sum += float(chain.get("total_wait") or 0.0)
+
+            sess_key = str(chain.get("session_key") or key)
+            created_at = float(chain.get("created_at") or 0.0)
             preview = ""
             for t in reversed(thoughts):
-                preview = str(t.get("thought") or t.get("summary") or "").strip()
-                if preview:
-                    break
-            sessions.append(
-                {
-                    "session_key": key,
-                    "session_label": str(chain.get("session_label") or key),
+                if isinstance(t, dict):
+                    preview = str(t.get("thought") or t.get("summary") or "").strip()
+                    if preview:
+                        break
+            if not preview and msgs:
+                preview = str(msgs[0])
+            order_key = (created_at, seq_idx)
+            existing = grouped.get(sess_key)
+            if existing is None:
+                grouped[sess_key] = {
+                    "_order": order_key,
+                    "session_key": sess_key,
+                    "session_label": str(chain.get("session_label") or sess_key),
                     "is_group": bool(chain.get("is_group")),
                     "record_count": 1,
                     "last_time": str(chain.get("time") or ""),
-                    "last_created_at": float(chain.get("created_at") or 0.0),
+                    "last_created_at": created_at,
                     "last_action": action,
                     "preview": " ".join(preview.split())[:80],
                 }
-            )
+            else:
+                existing["record_count"] += 1
+                if order_key >= existing["_order"]:
+                    existing["_order"] = order_key
+                    existing["session_label"] = str(
+                        chain.get("session_label") or existing["session_label"] or sess_key
+                    )
+                    existing["is_group"] = bool(chain.get("is_group"))
+                    existing["last_time"] = str(chain.get("time") or "")
+                    existing["last_created_at"] = created_at
+                    existing["last_action"] = action
+                    existing["preview"] = " ".join(preview.split())[:80]
+
+        ordered_sessions = sorted(
+            grouped.values(),
+            key=lambda item: item["_order"],
+            reverse=True,
+        )
+        sessions = [
+            {k: v for k, v in item.items() if k != "_order"}
+            for item in ordered_sessions[:lim]
+        ]
+        avg_wait = round(total_wait_sum / total_records, 1) if total_records else 0.0
         return {
-            "sessions": sessions[:limit],
+            "sessions": sessions,
             "stats": {
-                "total_records": len(self.last_chain),
+                "total_records": total_records,
                 "total_messages": total_messages,
                 "saved_calls": saved_calls,
                 "ignore_count": ignore_count,
                 "fallback_count": fallback_count,
-                "avg_wait": 0.0,
+                "avg_wait": avg_wait,
             },
         }
 
@@ -1257,7 +1430,7 @@ class ReplyMergePlugin(Star):
         offset: int = 0,
     ) -> dict:
         """Return thought history records filtered by session/action/query."""
-        if self.history_store is not None:
+        if self._persistence_enabled():
             return self.history_store.list_records(
                 session_key=session_key,
                 action=action,
@@ -1265,39 +1438,51 @@ class ReplyMergePlugin(Star):
                 limit=limit,
                 offset=offset,
             )
+        lim = max(1, min(int(limit), 200))
+        off = max(0, int(offset))
         items = []
-        q_lower = (query or "").strip().lower()
-        for key, chain in reversed(list(self.last_chain.items())):
-            if session_key and key != session_key:
+        q_folded = (query or "").strip().casefold()
+        for fallback_id, (key, chain) in enumerate(self.last_chain.items(), start=1):
+            if not isinstance(chain, dict):
+                continue
+            sess_key = str(chain.get("session_key") or key)
+            if session_key and sess_key != session_key:
                 continue
             final_action = str(chain.get("final_action") or "reply")
             if action in ("reply", "ignore", "fallback") and final_action != action:
                 continue
+            raw_id = chain.get("id")
+            rec_id = (
+                raw_id
+                if isinstance(raw_id, int) and not isinstance(raw_id, bool) and raw_id > 0
+                else fallback_id
+            )
+            msgs = list(chain.get("messages") or [])
             record = {
-                "id": 0,
-                "session_key": key,
-                "session_label": str(chain.get("session_label") or key),
+                "id": rec_id,
+                "session_key": sess_key,
+                "session_label": str(chain.get("session_label") or sess_key),
+                "sender_label": str(chain.get("sender_label") or ""),
                 "is_group": bool(chain.get("is_group")),
                 "created_at": float(chain.get("created_at") or 0.0),
                 "time": str(chain.get("time") or ""),
-                "messages": list(chain.get("messages") or []),
+                "messages": msgs,
                 "ambient": list(chain.get("ambient") or []),
                 "thoughts": list(chain.get("thoughts") or []),
                 "final_action": final_action,
                 "total_wait": float(chain.get("total_wait") or 0.0),
-                "merged_count": len(chain.get("messages") or []),
+                "merged_count": int(chain.get("merged_count") or len(msgs)),
             }
-            if q_lower:
-                haystack = json.dumps(record, ensure_ascii=False).lower()
-                if q_lower not in haystack:
-                    continue
-            items.append(record)
+            if q_folded and not _record_matches_query(record, q_folded):
+                continue
+            items.append((record["created_at"], rec_id, fallback_id, record))
+        items.sort(key=lambda t: (t[0], t[1], t[2]), reverse=True)
         total = len(items)
         return {
-            "records": items[offset : offset + limit],
+            "records": [t[3] for t in items[off : off + lim]],
             "total": total,
-            "limit": limit,
-            "offset": offset,
+            "limit": lim,
+            "offset": off,
         }
 
     def api_clear(self, session_key: str = "") -> dict:
@@ -1306,9 +1491,21 @@ class ReplyMergePlugin(Star):
         if self.history_store is not None:
             deleted = self.history_store.clear(session_key=session_key)
         if session_key:
-            self.last_chain.pop(session_key, None)
+            to_remove = [
+                k
+                for k, v in self.last_chain.items()
+                if k == session_key
+                or (isinstance(v, dict) and v.get("session_key") == session_key)
+            ]
+            for k in to_remove:
+                self.last_chain.pop(k, None)
+            if not self._persistence_enabled():
+                deleted = len(to_remove)
         else:
+            mem_count = len(self.last_chain)
             self.last_chain.clear()
+            if not self._persistence_enabled():
+                deleted = mem_count
         return {"deleted": deleted, "session_key": session_key}
 
     async def _web_api_sessions(self) -> dict:
@@ -1418,6 +1615,26 @@ class ReplyMergePlugin(Star):
         self._order += 1
         return self._order
 
+    def _wait_bounds(self) -> tuple[float, float]:
+        """Return validated (min_wait, max_wait) in [0.0, 3600.0] with max >= min."""
+        raw_low = self.config.get("min_wait", 5)
+        raw_high = self.config.get("max_wait", 15)
+        if isinstance(raw_low, bool) or isinstance(raw_high, bool):
+            logger.warning("[merge] invalid min_wait/max_wait; using defaults")
+            return 5.0, 15.0
+        try:
+            low = float(raw_low)
+            high = float(raw_high)
+        except (TypeError, ValueError):
+            logger.warning("[merge] non-numeric min_wait/max_wait; using defaults")
+            return 5.0, 15.0
+        if not (math.isfinite(low) and math.isfinite(high)) or low < 0 or high < 0:
+            logger.warning("[merge] invalid min_wait/max_wait; using defaults")
+            return 5.0, 15.0
+        low = min(max(low, 0.0), 3600.0)
+        high = min(max(high, 0.0), 3600.0)
+        return low, max(low, high)
+
     def _random_quiet(self) -> float:
         """Draw the random quiet window between min_wait and max_wait.
 
@@ -1428,16 +1645,51 @@ class ReplyMergePlugin(Star):
         Returns:
             Quiet period in seconds.
         """
-        try:
-            low = float(self.config.get("min_wait", 5))
-            high = float(self.config.get("max_wait", 15))
-        except (TypeError, ValueError):
-            logger.warning("[merge] non-numeric min_wait/max_wait; using defaults")
-            low, high = 5.0, 15.0
+        low, high = self._wait_bounds()
         # Draw from low upward only: a dirty config where min_wait exceeds
         # max_wait must still never produce a quiet shorter than min_wait,
         # or the guaranteed reading floor is gone.
-        return random.uniform(low, max(low, high))
+        return random.uniform(low, high)
+
+    def _max_window(self) -> float:
+        """Return a finite max_window in [1.0, 3600.0], falling back to 60.0."""
+        raw = self.config.get("max_window", 60)
+        if isinstance(raw, bool):
+            logger.warning("[merge] invalid max_window; using default 60s")
+            return 60.0
+        try:
+            value = float(raw)
+        except (TypeError, ValueError):
+            logger.warning("[merge] non-numeric max_window; using default 60s")
+            return 60.0
+        if not math.isfinite(value) or value <= 0:
+            logger.warning("[merge] invalid max_window; using default 60s")
+            return 60.0
+        return max(1.0, min(value, 3600.0))
+
+    def _prune_inflight_and_stale(self, now: float | None = None) -> None:
+        """Drop expired inflight and stale entries whose LLM response never landed."""
+        now = time.monotonic() if now is None else now
+        expired_inflight = [
+            k
+            for k, (_, armed_at) in self.inflight.items()
+            if now - armed_at > INFLIGHT_MAX_AGE_SECONDS
+        ]
+        for k in expired_inflight:
+            self.inflight.pop(k, None)
+        empty_stale_keys: list[str] = []
+        for k, windows in self.stale.items():
+            expired_windows = [
+                w
+                for w, marked_at in windows.items()
+                if now - marked_at > INFLIGHT_MAX_AGE_SECONDS
+            ]
+            for w in expired_windows:
+                windows.pop(w, None)
+            if not windows:
+                empty_stale_keys.append(k)
+        for k in empty_stale_keys:
+            self.stale.pop(k, None)
 
     async def _style_context(self, event: AstrMessageEvent) -> str:
         """Resolve the voice the thought passes should write in.
@@ -1577,7 +1829,7 @@ class ReplyMergePlugin(Star):
         # with no sender at all. Labelling all of them "对方" told the thought
         # that the whole transcript was the one person it is answering, so it
         # answered somebody else's words as if they were this user's.
-        others = "群友" if not event.is_private_chat() else "对方"
+        others = "群友" if not _is_private_chat(event) else "对方"
         lines: list[str] = []
         for message in history[-THINK_CONTEXT_MESSAGES:]:
             if not isinstance(message, dict):
@@ -1604,8 +1856,8 @@ class ReplyMergePlugin(Star):
                 text = ""
             if role == "user":
                 text = re.sub(
-                    r"\[reply_merge:(?:thought|ambient):([0-9a-f]{8})\]\n.*?"
-                    r"\n\[/reply_merge:(?:thought|ambient):\1\]",
+                    r"\[reply_merge:(thought|ambient):([0-9a-f]{8})\]\n.*?"
+                    r"\n\[/reply_merge:\1:\2\]",
                     "",
                     text,
                     flags=re.DOTALL,
@@ -1672,24 +1924,43 @@ class ReplyMergePlugin(Star):
         if self._closing:
             return False
         scope = str(self.config.get("usage_scope", "both") or "both").strip().lower()
-        try:
-            is_private = event.is_private_chat()
-        except Exception as e:
-            logger.warning(f"[merge] cannot tell the chat type ({e}); assuming group")
-            is_private = False
+        is_private = _is_private_chat(event, default=False)
         if scope == "group" and is_private:
             return False
         if scope == "private" and not is_private:
             return False
-        sessions = self.config.get("disabled_sessions", []) or []
-        if isinstance(sessions, list) and (
-            event.unified_msg_origin in sessions
-            or event.message_obj.session_id in sessions
-        ):
-            return False
-        users = self.config.get("disabled_users", []) or []
-        if isinstance(users, list) and event.get_sender_id() in users:
-            return False
+        raw_sessions = self.config.get("disabled_sessions", []) or []
+        if isinstance(raw_sessions, (list, tuple, set)):
+            sessions = {
+                str(x).strip()
+                for x in raw_sessions
+                if x is not None and str(x).strip()
+            }
+            if sessions:
+                umo_raw = getattr(event, "unified_msg_origin", None)
+                umo = "" if umo_raw is None else str(umo_raw).strip()
+                msg_obj = getattr(event, "message_obj", None)
+                sess_raw = (
+                    getattr(msg_obj, "session_id", None)
+                    if msg_obj is not None
+                    else None
+                )
+                sess_id = "" if sess_raw is None else str(sess_raw).strip()
+                if (umo and umo in sessions) or (sess_id and sess_id in sessions):
+                    return False
+        raw_users = self.config.get("disabled_users", []) or []
+        if isinstance(raw_users, (list, tuple, set)):
+            users = {
+                str(x).strip()
+                for x in raw_users
+                if x is not None and str(x).strip()
+            }
+            if users:
+                get_sid = getattr(event, "get_sender_id", None)
+                sender_raw = get_sid() if callable(get_sid) else None
+                sender_id = "" if sender_raw is None else str(sender_raw).strip()
+                if sender_id and sender_id in users:
+                    return False
         return True
 
     def _ignore_allowed(self, event: AstrMessageEvent, window: MergeWindow) -> bool:
@@ -1711,10 +1982,7 @@ class ReplyMergePlugin(Star):
         if mode == "both":
             return True
         if mode == "group":
-            try:
-                return not event.is_private_chat()
-            except Exception:
-                return False
+            return not _is_private_chat(event, default=True)
         return False
 
     def _should_ignore(
@@ -1747,8 +2015,7 @@ class ReplyMergePlugin(Star):
             is_group = ":GroupMessage:" in key
             store_key = key.rsplit(":", 1)[0] if (is_group and ":" in key) else key
             return store_key, store_key, "", is_group
-        is_private_fn = getattr(event, "is_private_chat", None)
-        is_group = not (is_private_fn() if callable(is_private_fn) else False)
+        is_group = not _is_private_chat(event, default=False)
         get_name = getattr(event, "get_sender_name", None)
         get_sid = getattr(event, "get_sender_id", None)
         get_sess = getattr(event, "get_session_id", None)
@@ -1775,10 +2042,17 @@ class ReplyMergePlugin(Star):
         event: AstrMessageEvent | None = None,
     ) -> None:
         """Archive the finished window's chain for show_thoughts, WebUI and mood memory."""
-        messages = [
-            "\n".join(message.lines).removeprefix("- ").strip()
-            for message in window.all_messages()
-        ]
+        messages: list[str] = []
+        for message in window.all_messages():
+            cleaned = "\n".join(
+                part
+                for line in message.lines
+                if (part := line.removeprefix("- ").strip())
+            )
+            if not cleaned and message.images:
+                cleaned = "[图片/表情包]"
+            if cleaned:
+                messages.append(cleaned)
         ambient = [
             f"{speaker}：{text}" if speaker else text
             for _, speaker, text in window.ambient
@@ -1806,7 +2080,9 @@ class ReplyMergePlugin(Star):
         time_str = time.strftime("%m-%d %H:%M:%S")
         total_wait = round(sum(float(w or 0.0) for w in window.waits), 2)
 
+        self._mem_record_seq += 1
         entry = {
+            "id": self._mem_record_seq,
             "session_key": store_key,
             "session_label": session_label,
             "sender_label": sender_label,
@@ -1820,26 +2096,20 @@ class ReplyMergePlugin(Star):
             "total_wait": total_wait,
             "merged_count": len(messages),
         }
+        self.last_chain.pop(key, None)
         self.last_chain[key] = entry
         if len(self.last_chain) > 100:
             self.last_chain.pop(next(iter(self.last_chain)))
 
-        if self.history_store is not None and thoughts:
+        if self._persistence_enabled() and thoughts:
+            limit = self._thought_history_limit()
             try:
-                limit = int(
-                    self.config.get(
-                        "thought_history_limit", DEFAULT_THOUGHT_HISTORY_LIMIT
-                    )
-                )
-            except (TypeError, ValueError):
-                limit = DEFAULT_THOUGHT_HISTORY_LIMIT
-            if limit > 0:
-                try:
-                    self.history_store.append(entry, max_records=limit)
-                except Exception as exc:
-                    logger.warning(f"[merge] failed to persist thought record: {exc}")
+                self.history_store.append(entry, max_records=limit)
+            except Exception as exc:
+                logger.warning(f"[merge] failed to persist thought record: {exc}")
 
         now = time.monotonic()
+        self.last_turn_at.pop(key, None)
         self.last_turn_at[key] = now
         if len(self.last_turn_at) > 200:
             self.last_turn_at.pop(next(iter(self.last_turn_at)))
@@ -1859,6 +2129,7 @@ class ReplyMergePlugin(Star):
             ]
             if not entries or entries[-1][1] != latest_human:
                 entries.append((now, latest_human))
+            self.mood_memory.pop(key, None)
             self.mood_memory[key] = entries[-MOOD_MEMORY_TURNS:]
             if len(self.mood_memory) > 100:
                 self.mood_memory.pop(next(iter(self.mood_memory)))
@@ -1874,6 +2145,7 @@ class ReplyMergePlugin(Star):
         if not entries:
             self.mood_memory.pop(key, None)
             return ""
+        self.mood_memory.pop(key, None)
         self.mood_memory[key] = entries
         return "\n".join(f"- {text}" for _, text in entries)
 
@@ -2103,7 +2375,7 @@ class ReplyMergePlugin(Star):
             # not declare image input would fail the whole pass, so only
             # hand images to one that does ([] is the host's legacy
             # "unconfigured means all modalities" marker).
-            modalities = getattr(provider, "provider_config", {}).get("modalities")
+            modalities = (getattr(provider, "provider_config", None) or {}).get("modalities")
             sees_images = modalities == [] or (
                 isinstance(modalities, list) and "image" in modalities
             )
@@ -2179,7 +2451,7 @@ class ReplyMergePlugin(Star):
             # session's stored history mixes everybody in one nameless stream.
             # Name the speaker and keep the other members apart from them, so
             # the thought stops answering somebody else's words as this user's.
-            in_group = not event.is_private_chat()
+            in_group = not _is_private_chat(event)
             # One line and a length cap: the nickname lands inside framing
             # text the model trusts, so a hostile one must not smuggle
             # instructions or newlines through it.
@@ -2403,7 +2675,7 @@ class ReplyMergePlugin(Star):
         key = merge_key(event)
         # In group chats, let other users' open windows overhear side chatter
         # as read-only ambient context without stopping or extending them.
-        if self.config.get("group_ambient", True) and not event.is_private_chat():
+        if self.config.get("group_ambient", True) and not _is_private_chat(event):
             prefix = f"{event.unified_msg_origin}:"
             other_windows = [
                 other_win
@@ -2441,7 +2713,6 @@ class ReplyMergePlugin(Star):
             self._arrival_key(event),
             text or event.get_message_outline().strip(),
             *self._extract_attachments(event),
-            message_id=str(getattr(event.message_obj, "message_id", "") or ""),
         )
         if event.is_at_or_wake_command:
             # Only a wake command would build a reply of its own; plain
@@ -2486,19 +2757,17 @@ class ReplyMergePlugin(Star):
                 (event.get_message_str() or "").strip()
                 or event.get_message_outline().strip(),
                 *self._extract_attachments(event),
-                message_id=str(getattr(event.message_obj, "message_id", "") or ""),
             )
             event.stop_event()
             return
 
         window = MergeWindow(
             self._random_quiet(),
-            float(self.config.get("max_window", 60)),
+            self._max_window(),
             first_message=(event.get_message_str() or "").strip()
             or event.get_message_outline().strip(),
             leader_order=self._arrival_key(event),
             leader_images=self._extract_attachments(event)[0],
-            leader_message_id=str(getattr(event.message_obj, "message_id", "") or ""),
         )
         # Fold back messages a leader swallowed but never got to answer.
         # A leader can die between this hook and merge_tail (provider
@@ -2541,15 +2810,17 @@ class ReplyMergePlugin(Star):
         # entry older than INFLIGHT_MAX_AGE_SECONDS never fired its
         # response hook (the request died), so it must neither blank a
         # live reply nor resurrect dead content.
+        now = time.monotonic()
+        self._prune_inflight_and_stale(now)
         inflight = self.inflight.get(key)
         if (
             inflight is not None
             and inflight[0] is not window
-            and time.monotonic() - inflight[1] <= INFLIGHT_MAX_AGE_SECONDS
+            and now - inflight[1] <= INFLIGHT_MAX_AGE_SECONDS
             and self.config.get("discard_inflight", True)
         ):
             stale_window = inflight[0]
-            self.stale.setdefault(key, set()).add(stale_window)
+            self.stale.setdefault(key, {})[stale_window] = now
             moved = stale_window.take_messages()
             window.earlier.extend(moved)
             stale_count = len(moved)
@@ -2622,13 +2893,7 @@ class ReplyMergePlugin(Star):
             # Non-numeric values fall back to the defaults, and max_wait is
             # clamped up to min_wait so no verdict clamp can ever produce a
             # quiet shorter than the guaranteed floor.
-            try:
-                min_wait = float(self.config.get("min_wait", 5))
-                max_wait = float(self.config.get("max_wait", 15))
-            except (TypeError, ValueError):
-                logger.warning("[merge] non-numeric min_wait/max_wait; using defaults")
-                min_wait, max_wait = 5.0, 15.0
-            max_wait = max(min_wait, max_wait)
+            min_wait, max_wait = self._wait_bounds()
             # Resolve the thought voice inside the guard too: the lookup
             # awaits the conversation/persona stores, and a cancellation
             # landing there must still run the finally below instead of
@@ -2736,6 +3001,11 @@ class ReplyMergePlugin(Star):
                 now = time.monotonic()
                 if self._closing or now >= window.hard_cap:
                     continue
+                # Clear any wakeup raised during the settle sleep: donations
+                # already present here are about to be read by this pass and
+                # must not trigger a spurious wakeup on the next iteration
+                # (especially when passes hits THINK_PASS_LIMIT).
+                window.wakeup.clear()
                 # Conservatively consume only donations present before the
                 # call. Donations arriving during context/queue/model awaits
                 # remain unread and get a final pass at the quiet deadline.
@@ -2862,14 +3132,11 @@ class ReplyMergePlugin(Star):
                 return
             window = MergeWindow(
                 self._random_quiet(),
-                float(self.config.get("max_window", 60)),
+                self._max_window(),
                 first_message=(event.get_message_str() or "").strip()
                 or event.get_message_outline().strip(),
                 leader_order=self._arrival_key(event),
                 leader_images=self._extract_attachments(event)[0],
-                leader_message_id=str(
-                    getattr(event.message_obj, "message_id", "") or ""
-                ),
             )
             task = asyncio.current_task()
             self._leaders.add(task)
@@ -2912,7 +3179,9 @@ class ReplyMergePlugin(Star):
         # response hook and names which window this response belongs to.
         # Stale marking only happens in the local runner's waiting hook;
         # third-party runners use merge_tail only and do not mark stale turns.
-        self.inflight[key] = (window, time.monotonic())
+        now = time.monotonic()
+        self._prune_inflight_and_stale(now)
+        self.inflight[key] = (window, now)
         event.set_extra("_reply_merge_from_window", window)
 
         try:
@@ -2943,7 +3212,7 @@ class ReplyMergePlugin(Star):
             speaker = " ".join((event.get_sender_name() or "").split())[:20].strip()
             who = (
                 f"这位用户（{speaker}）"
-                if speaker and not event.is_private_chat()
+                if speaker and not _is_private_chat(event)
                 else "这位用户"
             )
             # With a long burst the one-line monologue names only one
@@ -3107,11 +3376,12 @@ class ReplyMergePlugin(Star):
             self.inflight.pop(key, None)
         stale_windows = self.stale.get(key)
         if stale_windows and window in stale_windows:
-            stale_windows.discard(window)
+            stale_windows.pop(window, None)
             if not stale_windows:
                 self.stale.pop(key, None)
             logger.info(f"[merge] dropped a reply superseded by a newer window ({key})")
             resp.completion_text = ""
+        self._prune_inflight_and_stale()
 
     def _wake_prefixes(self) -> list[str]:
         """Read configured AstrBot wake prefixes if available on context."""
@@ -3131,6 +3401,9 @@ class ReplyMergePlugin(Star):
 
     def _matches_thought_command(self, event: AstrMessageEvent) -> bool:
         """Return True if ``event`` matches the configured thought query triggers."""
+        perm = str(self.config.get("thought_cmd_permission", "all") or "all").strip().lower()
+        if perm == "off":
+            return False
         triggers = parse_thought_triggers(
             self.config.get("thought_cmd_trigger", DEFAULT_THOUGHT_CMD_TRIGGER)
         )
@@ -3155,7 +3428,7 @@ class ReplyMergePlugin(Star):
             is_admin = getattr(event, "is_admin", None)
             return bool(is_admin()) if callable(is_admin) else False
         if perm == "private":
-            return bool(event.is_private_chat())
+            return _is_private_chat(event, default=False)
         return True
 
     @filter.event_message_type(filter.EventMessageType.ALL, priority=100)
@@ -3189,7 +3462,7 @@ class ReplyMergePlugin(Star):
         """
         key = merge_key(event)
         chain = self.last_chain.get(key)
-        if (not chain or not chain.get("thoughts")) and self.history_store is not None:
+        if (not chain or not chain.get("thoughts")) and self._persistence_enabled():
             try:
                 chain = self.history_store.get_latest(key)
                 if not chain:

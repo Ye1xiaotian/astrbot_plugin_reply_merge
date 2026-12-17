@@ -6,7 +6,7 @@
 
 **模拟和真人对话：有延迟，有内心思考，会耍脾气**
 
-[![Version](https://img.shields.io/badge/version-1.7.0-7c3aed?style=flat-square)](https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/blob/main/metadata.yaml)
+[![Version](https://img.shields.io/badge/version-1.7.1-7c3aed?style=flat-square)](https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/blob/main/metadata.yaml)
 [![AstrBot](https://img.shields.io/badge/AstrBot-v4.x%20(含4.30)-2563eb?style=flat-square)](https://github.com/AstrBotDevs/AstrBot)
 [![License](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)](https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/blob/main/LICENSE)
 [![Stars](https://img.shields.io/github/stars/Ye1xiaotian/astrbot_plugin_reply_merge?style=flat-square&color=f59e0b)](https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge/stargazers)

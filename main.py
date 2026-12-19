@@ -1542,13 +1542,48 @@ class ReplyMergePlugin(Star):
                 deleted = mem_count
         return {"deleted": deleted, "session_key": session_key}
 
+    def _live_windows(self) -> list[dict]:
+        """Read-only snapshot of open merge windows for the WebUI."""
+        out: list[dict] = []
+        try:
+            now = time.monotonic()
+            for key, window in tuple(self.pending.items()):
+                if window is None:
+                    continue
+                sess_key = self._build_session_info(str(key), None)[0]
+                last = window.thoughts[-1] if window.thoughts else None
+                last_text = ""
+                if last is not None:
+                    last_text = str(
+                        getattr(last, "thought", "") or getattr(last, "summary", "") or ""
+                    ).strip()
+                out.append(
+                    {
+                        "session_key": sess_key,
+                        "elapsed": round(max(0.0, now - window.started_at), 1),
+                        "remaining": round(max(0.0, window.deadline - now), 1),
+                        "phase": "thinking" if now >= window.deadline else "waiting",
+                        "passes": len(window.thoughts),
+                        "messages": len(window.buffer) + len(window.earlier) + 1,
+                        "last_action": str(getattr(last, "action", "") or "") if last else "",
+                        "last_thought": " ".join(last_text.split())[:120],
+                    }
+                )
+        except Exception as exc:  # never break the WebUI over a snapshot
+            logger.debug(f"[merge] live snapshot failed: {exc}")
+        return out[:50]
+
     async def _web_api_sessions(self) -> dict:
         args = _read_web_request_args()
         try:
             limit = int(args.get("limit", 100))
         except (TypeError, ValueError):
             limit = 100
-        return {"status": "ok", "data": self.api_sessions(limit=limit)}
+        data = self.api_sessions(limit=limit)
+        if isinstance(data, dict):
+            data = dict(data)
+            data["live"] = self._live_windows()
+        return {"status": "ok", "data": data}
 
     async def _web_api_records(self) -> dict:
         args = _read_web_request_args()

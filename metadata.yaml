@@ -2,7 +2,7 @@ name: astrbot_plugin_reply_merge
 display_name: 思维链式消息防抖
 short_desc: 像真人一样边想边回：连发合并、记住时间与晚回小心思，还支持先想后发的主动找你聊
 desc: 用模拟思考的方式来做消息防抖，让机器人回复更像真人。收到消息后，它会先按当前人设在心里悄悄琢磨（对方看不到），把你连发的文字和图片合并成一次回复；同时会记住你们上次聊天的时间，隔久了才回会生出一点小心思，还可选开启「主动找你聊」（先在心里想有没有话可说，拒绝干巴巴的“在吗/吃了吗”）。所有内心想法都可以在 AstrBot 网页端「内心剧场」回看，也支持在聊天里用 /思维链 查看。
-version: 1.8.0
+version: 1.8.1
 author: Ye1xiaotian
 repo: https://github.com/Ye1xiaotian/astrbot_plugin_reply_merge
 views:

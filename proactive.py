@@ -17,12 +17,7 @@ import time
 import uuid
 from typing import Any
 
-try:
-    from astrbot.api import logger
-except ImportError:
-    import logging
-
-    logger = logging.getLogger("reply_merge.proactive")
+from astrbot.api import logger
 
 PROACTIVE_SOURCE_PREFIX = "reply_merge_proactive:"
 

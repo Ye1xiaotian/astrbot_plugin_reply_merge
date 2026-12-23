@@ -142,5 +142,68 @@
             "max": 500,
             "step": 20
         }
+    },
+    "time_sense_min_minutes": {
+        "description": "时间感知最小静默阈值（分钟）",
+        "hint": "开启思维链思考后，距离同一会话上一条消息静默至少这么久时，思考层会收到真实时间跨度与晚回提示（如「距离上次聊天已过 3 小时」），避免刚说完两分钟就刻意报时。",
+        "type": "int",
+        "default": 15,
+        "slider": {
+            "min": 5,
+            "max": 180,
+            "step": 5
+        }
+    },
+    "proactive_scope": {
+        "description": "主动巡检（发消息）生效范围",
+        "hint": "允许机器人在安静一段时间后经思考层判断是否主动开口：off=关闭（默认）、private=仅私聊、group=仅群聊、both=群聊和私聊。开启后建议同时设置白名单与静默时段。",
+        "type": "string",
+        "options": ["off", "private", "group", "both"],
+        "default": "off"
+    },
+    "proactive_whitelist": {
+        "description": "主动巡检白名单",
+        "hint": "留空表示对 proactive_scope 范围内的所有会话生效（不推荐一上来全开）；填入会话完整标识（如 aiocqhttp:FriendMessage:123456）或纯会话 ID 后，仅允许名单内的会话触发主动巡检。",
+        "type": "list",
+        "default": []
+    },
+    "proactive_idle_minutes": {
+        "description": "主动巡检静默门槛（分钟）",
+        "hint": "会话从最后一次互动起至少安静这么久（叠加 ±20% 固定抖动避免像闹钟一样卡点）才可能进入主动思考。默认 120 分钟。",
+        "type": "int",
+        "default": 120,
+        "slider": {
+            "min": 15,
+            "max": 1440,
+            "step": 15
+        }
+    },
+    "proactive_quiet_hours": {
+        "description": "主动巡检免打扰时段",
+        "hint": "使用 24 小时制 HH:MM-HH:MM 格式（支持跨零点，如 23:00-08:00；也支持白天午休如 12:00-14:00）。免打扰时段内零 Token 跳过巡检，留空表示不限制。",
+        "type": "string",
+        "default": "23:00-08:00"
+    },
+    "proactive_max_unanswered": {
+        "description": "未获回复连续主动上限（次）",
+        "hint": "对方一直没回复时，最多连续主动发这么多次就自动收手，防止变成单方面刷屏；一旦对方发来新消息自动清零。",
+        "type": "int",
+        "default": 1,
+        "slider": {
+            "min": 1,
+            "max": 3,
+            "step": 1
+        }
+    },
+    "proactive_daily_limit": {
+        "description": "单会话每日主动上限（次）",
+        "hint": "同一会话每个自然日最多成功主动发消息的次数，防止高频打扰并控制模型调用成本。",
+        "type": "int",
+        "default": 2,
+        "slider": {
+            "min": 1,
+            "max": 10,
+            "step": 1
+        }
     }
 }

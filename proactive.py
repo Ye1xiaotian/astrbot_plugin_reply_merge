@@ -15,11 +15,53 @@ import random
 import re
 import time
 import uuid
-from typing import Any
+from typing import Any, Protocol, runtime_checkable
 
 from astrbot.api import logger
 
-PROACTIVE_SOURCE_PREFIX = "reply_merge_proactive:"
+
+def _load_sibling(name: str):
+    import importlib.util
+    from pathlib import Path
+    import sys
+
+    mod_key = f"astrbot_plugin_reply_merge_{name}"
+    path = (Path(__file__).resolve().parent / f"{name}.py").resolve()
+    cached = sys.modules.get(mod_key)
+    if cached is not None:
+        cached_file = getattr(cached, "__file__", None)
+        if cached_file and Path(cached_file).resolve() == path:
+            return cached
+    spec = importlib.util.spec_from_file_location(mod_key, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Cannot load sibling module {path}")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_key] = mod
+    try:
+        spec.loader.exec_module(mod)
+    except Exception:
+        sys.modules.pop(mod_key, None)
+        raise
+    return mod
+
+
+if __package__:
+    from .utils import (
+        PROACTIVE_SOURCE_PREFIX,
+        _strip_outer_pair,
+        _strip_think_tags,
+        clamped_int as _clamped_int,
+        safe_float as _safe_float,
+        safe_int as _safe_int,
+    )
+else:
+    _utils = _load_sibling("utils")
+    PROACTIVE_SOURCE_PREFIX = _utils.PROACTIVE_SOURCE_PREFIX
+    _strip_think_tags = _utils._strip_think_tags
+    _strip_outer_pair = _utils._strip_outer_pair
+    _safe_int = _utils.safe_int
+    _safe_float = _utils.safe_float
+    _clamped_int = _utils.clamped_int
 
 POLL_INTERVAL_SECONDS = 60.0
 PROACTIVE_CALL_TIMEOUT = 30.0
@@ -53,7 +95,6 @@ _INSPIRATION_SEEDS: tuple[tuple[str, str], ...] = (
     ),
 )
 
-_THINK_TAG_TOKEN_RE = re.compile(r"</?think\b[^>]*>", re.IGNORECASE)
 _QUIET_HOURS_RE = re.compile(r"^\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*$")
 _QUIET_DASH_TRANS = str.maketrans(
     {
@@ -84,46 +125,6 @@ _ROLE_PREFIX_RE = re.compile(
     re.IGNORECASE,
 )
 _PURE_PLACEHOLDER_RE = re.compile(r"^(?:\[[^\]\r\n]{1,16}\]\s*)+$")
-_WRAPPER_PAIRS = (("(", ")"), ("（", "）"), ("[", "]"), ("【", "】"), ("*", "*"))
-
-
-def _safe_int(raw: Any, default: int = 0) -> int:
-    if raw is None or isinstance(raw, bool):
-        return default
-    if isinstance(raw, int):
-        return raw
-    try:
-        if isinstance(raw, float):
-            if raw != raw or raw in (float("inf"), float("-inf")):
-                return default
-            return int(raw)
-        s = str(raw).strip()
-        if not s:
-            return default
-        return int(float(s))
-    except (TypeError, ValueError, OverflowError):
-        return default
-
-
-def _safe_float(raw: Any, default: float = 0.0) -> float:
-    if raw is None or isinstance(raw, bool):
-        return default
-    try:
-        val = float(raw)
-        if val != val or val in (float("inf"), float("-inf")):
-            return default
-        return val
-    except (TypeError, ValueError, OverflowError):
-        return default
-
-
-def _clamped_int(raw: Any, default: int, lo: int, hi: int) -> int:
-    val = _safe_int(raw, default)
-    if val < lo:
-        return lo
-    if val > hi:
-        return hi
-    return val
 
 
 def _norm_scope(raw: Any) -> str:
@@ -149,59 +150,6 @@ def _norm_whitelist(raw: Any) -> set[str]:
         if s:
             out.add(s)
     return out
-
-
-def _strip_outer_pair(line: str) -> str:
-    s = line.strip()
-    while len(s) >= 2:
-        stripped = False
-        for left, right in _WRAPPER_PAIRS:
-            if not (s.startswith(left) and s.endswith(right)):
-                continue
-            inner = s[len(left) : -len(right)]
-            if left == right:
-                if left not in inner:
-                    s = inner.strip()
-                    stripped = True
-                    break
-            else:
-                depth = 0
-                balanced = True
-                for ch in inner:
-                    if ch == left:
-                        depth += 1
-                    elif ch == right:
-                        depth -= 1
-                        if depth < 0:
-                            balanced = False
-                            break
-                if balanced and depth == 0:
-                    s = inner.strip()
-                    stripped = True
-                    break
-        if not stripped:
-            break
-    return s
-
-
-def _strip_think_tags(raw: str) -> str:
-    """Strip paired, nested, unclosed, and stray <think> tags in linear O(N) time."""
-    text = raw or ""
-    parts: list[str] = []
-    depth = 0
-    pos = 0
-    for match in _THINK_TAG_TOKEN_RE.finditer(text):
-        if depth == 0:
-            parts.append(text[pos : match.start()])
-        if text[match.start() + 1] == "/":
-            if depth > 0:
-                depth -= 1
-        else:
-            depth += 1
-        pos = match.end()
-    if depth == 0:
-        parts.append(text[pos:])
-    return "".join(parts).strip()
 
 
 def parse_quiet_hours(raw: str) -> tuple[int, int] | None:
@@ -376,18 +324,73 @@ def _vibe_guidance(vibe: str) -> str:
     return "保持自然随性、简短真诚，贴合你的人设语气。"
 
 
+@runtime_checkable
+class ProactiveHost(Protocol):
+    """Minimal public contract required from the plugin host instance."""
+
+    context: Any
+    config: Any
+
+    @property
+    def is_closing(self) -> bool: ...
+
+    @property
+    def think_gate(self) -> Any: ...
+
+    def get_activity_snapshot(self, umo: str = "") -> list[dict[str, Any]]: ...
+    def is_session_disabled_umo(self, umo: str) -> bool: ...
+    def has_active_window_for_umo(self, umo: str) -> bool: ...
+    def get_think_provider_for_umo(self, umo: str) -> Any: ...
+    def get_chat_provider_id_for_umo(self, umo: str) -> str | None: ...
+
+    async def resolve_persona_for_umo(
+        self, umo: str, platform_name: str = ""
+    ) -> str: ...
+
+    async def history_block_for_umo(
+        self, umo: str, *, is_group: bool = False
+    ) -> str: ...
+
+    def archive_proactive_record(self, entry: dict[str, Any]) -> None: ...
+
+    def record_proactive_attempt(
+        self,
+        umo: str,
+        *,
+        sent: bool,
+        now: float | None = None,
+        today: str | None = None,
+    ) -> None: ...
+
+
 class ProactiveManager:
     """Periodic zero-token pre-filter + two-phase LLM proactive patrol manager."""
 
-    def __init__(self, plugin: Any) -> None:
+    def __init__(self, plugin: ProactiveHost | Any) -> None:
         self.plugin = plugin
         self._task: asyncio.Task[None] | None = None
         self._inflight_umos: set[str] = set()
         self._wakeup_payloads: dict[str, tuple[float, str]] = {}
         self._warned_quiet_hours: str | None = None
 
+    def _host_is_closing(self) -> bool:
+        """Read host closing flag via public property (legacy ``_closing`` fallback)."""
+        val = getattr(self.plugin, "is_closing", None)
+        if val is not None:
+            return bool(val)
+        return bool(getattr(self.plugin, "_closing", False))
+
+    def _host_think_gate(self) -> Any:
+        """Read host semaphore via public property (legacy ``_think_gate`` fallback)."""
+        gate = getattr(self.plugin, "think_gate", None)
+        if gate is not None:
+            return gate
+        return getattr(self.plugin, "_think_gate", None)
+
     def start(self) -> None:
         """Start the 60s background patrol loop if inside a running event loop."""
+        if self._host_is_closing():
+            return
         if self._task is not None and not self._task.done():
             return
         try:
@@ -400,23 +403,26 @@ class ProactiveManager:
         """Cancel and await the background patrol task cleanly."""
         task = self._task
         self._task = None
-        if task is None or task.done():
-            return
-        task.cancel()
         try:
-            await task
-        except asyncio.CancelledError:
-            pass
-        except Exception as e:
-            logger.debug(f"[proactive] patrol task stop error: {e}")
+            if task is not None and not task.done():
+                task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
+                except Exception as e:
+                    logger.debug(f"[proactive] patrol task stop error: {e}")
+        finally:
+            self._wakeup_payloads.clear()
+            self._inflight_umos.clear()
 
     async def _poll_loop(self) -> None:
-        while not getattr(self.plugin, "_closing", False):
+        while not self._host_is_closing():
             try:
                 await asyncio.sleep(POLL_INTERVAL_SECONDS)
             except asyncio.CancelledError:
                 raise
-            if getattr(self.plugin, "_closing", False):
+            if self._host_is_closing():
                 break
             try:
                 await self.run_once()
@@ -567,7 +573,7 @@ class ProactiveManager:
         system_prompt: str,
         user_prompt: str,
     ) -> tuple[dict[str, str], bool]:
-        gate = getattr(self.plugin, "_think_gate", None)
+        gate = self._host_think_gate()
         if gate is not None:
             try:
                 await asyncio.wait_for(gate.acquire(), timeout=PROACTIVE_CALL_TIMEOUT)
@@ -826,7 +832,7 @@ class ProactiveManager:
 
     async def run_once(self, now: float | None = None) -> dict[str, Any]:
         """Execute one proactive patrol cycle (evaluates at most 1 eligible session)."""
-        if getattr(self.plugin, "_closing", False):
+        if self._host_is_closing():
             return {
                 "checked": 0,
                 "triggered": 0,
@@ -890,7 +896,7 @@ class ProactiveManager:
 
         checked = 0
         skip_reasons: list[str] = []
-        candidates: list[tuple[float, float, dict[str, Any], float]] = []
+        candidates: list[tuple[float, float, dict[str, Any]]] = []
 
         for act in snapshot:
             if not isinstance(act, dict):
@@ -959,7 +965,7 @@ class ProactiveManager:
                 skip_reasons.append("cooldown")
                 continue
 
-            candidates.append((last_proactive_at, last_activity, act, last_activity))
+            candidates.append((last_proactive_at, last_activity, act))
 
         if not candidates:
             reason = skip_reasons[0] if skip_reasons else "no_candidates"
@@ -972,7 +978,7 @@ class ProactiveManager:
             }
 
         candidates.sort(key=lambda item: (item[0], item[1]))
-        _lp, _la, target, last_activity = candidates[0]
+        _lp, last_activity, target = candidates[0]
         target_umo = str(target.get("umo") or "").strip()
         is_group = bool(target.get("is_group"))
         platform_name = str(target.get("platform_name") or "")
@@ -1064,3 +1070,28 @@ class ProactiveManager:
             }
         finally:
             self._inflight_umos.discard(target_umo)
+
+
+__all__ = [
+    "PROACTIVE_SOURCE_PREFIX",
+    "POLL_INTERVAL_SECONDS",
+    "PROACTIVE_CALL_TIMEOUT",
+    "WAKEUP_PAYLOAD_TTL",
+    "MAX_THOUGHT_CHARS",
+    "MAX_TOPIC_CHARS",
+    "MAX_KB_QUERY_CHARS",
+    "MAX_KB_SNIPPET_CHARS",
+    "MIN_COOLDOWN_SECONDS",
+    "parse_quiet_hours",
+    "in_quiet_hours",
+    "format_silence_gap",
+    "parse_proactive_verdict",
+    "_jittered_idle_seconds",
+    "_build_kb_query",
+    "_import_wake_main_agent",
+    "_import_retrieve_kb",
+    "_import_message_chain",
+    "_vibe_guidance",
+    "ProactiveHost",
+    "ProactiveManager",
+]

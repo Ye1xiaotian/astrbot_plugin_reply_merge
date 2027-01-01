@@ -80,6 +80,7 @@ def _load_sibling(name: str):
 
 
 if __package__:
+    from .memory import InteractionMemoryManager, resolve_private_umo
     from .proactive import ProactiveManager
     from .store import (
         ACTIVITY_MEM_LIMIT,
@@ -135,6 +136,8 @@ if __package__:
     )
     from .web_api import (
         WEB_API_CLEAR_ROUTE,
+        WEB_API_MEMORY_DELETE_ROUTE,
+        WEB_API_MEMORY_ROUTE,
         WEB_API_RECORDS_ROUTE,
         WEB_API_SESSIONS_ROUTE,
         _read_web_request_args,
@@ -201,6 +204,8 @@ else:
 
     _web_api = _load_sibling("web_api")
     WEB_API_CLEAR_ROUTE = _web_api.WEB_API_CLEAR_ROUTE
+    WEB_API_MEMORY_DELETE_ROUTE = _web_api.WEB_API_MEMORY_DELETE_ROUTE
+    WEB_API_MEMORY_ROUTE = _web_api.WEB_API_MEMORY_ROUTE
     WEB_API_RECORDS_ROUTE = _web_api.WEB_API_RECORDS_ROUTE
     WEB_API_SESSIONS_ROUTE = _web_api.WEB_API_SESSIONS_ROUTE
     _read_web_request_args = _web_api._read_web_request_args
@@ -237,6 +242,10 @@ else:
     build_time_context = _thinking.build_time_context
     format_history_lines = _thinking.format_history_lines
     scrub_legacy_injected_markers = _thinking.scrub_legacy_injected_markers
+
+    _memory = _load_sibling("memory")
+    InteractionMemoryManager = _memory.InteractionMemoryManager
+    resolve_private_umo = _memory.resolve_private_umo
 
     _proactive = _load_sibling("proactive")
     ProactiveManager = _proactive.ProactiveManager
@@ -366,6 +375,18 @@ class ReplyMergePlugin(Star):
                     self.orphaned.setdefault(key, []).append((closed_at, window))
             delattr(context, "_reply_merge_handoff")
         self._register_web_apis()
+        self._memory_bridge: dict | None = None
+        self.memory: InteractionMemoryManager | None = None
+        try:
+            self.memory = InteractionMemoryManager(self)
+            if context is not None:
+                bridge = self.memory.export_bridge()
+                self._memory_bridge = bridge
+                context._reply_merge_memory_bridge = bridge
+        except Exception as exc:
+            self.memory = None
+            self._memory_bridge = None
+            logger.warning(f"[merge] interaction memory disabled: {exc}")
         self.proactive = ProactiveManager(self)
         self._start_proactive_safe()
 
@@ -378,6 +399,11 @@ class ReplyMergePlugin(Star):
     def think_gate(self) -> asyncio.Semaphore:
         """Public shared LLM concurrency gate exposed to optional feature modules."""
         return self._think_gate
+
+    @property
+    def history_store_for_memory(self) -> ThoughtHistoryStore | None:
+        """Public persisted store handle exposed to ``InteractionMemoryManager``."""
+        return self.history_store if self._persistence_enabled() else None
 
     def _start_proactive_safe(self) -> None:
         """Start optional proactive patrol without risking core plugin availability."""
@@ -426,6 +452,18 @@ class ReplyMergePlugin(Star):
                 self._web_api_clear,
                 ["POST"],
                 "Clear thought history records",
+            ),
+            (
+                WEB_API_MEMORY_ROUTE,
+                self._web_api_memory,
+                ["GET"],
+                "Get private-chat interaction memory notebook",
+            ),
+            (
+                WEB_API_MEMORY_DELETE_ROUTE,
+                self._web_api_memory_delete,
+                ["POST"],
+                "Delete one item or clear a private-chat interaction memory notebook",
             ),
         ]
         self._registered_web_apis = register_plugin_web_apis(self.context, routes)
@@ -480,6 +518,240 @@ class ReplyMergePlugin(Star):
             return {"deleted": deleted, "session_key": session_key}
         deleted = clear_memory_chains(self.last_chain, session_key=session_key)
         return {"deleted": deleted, "session_key": session_key}
+
+    def _memory_empty_payload(self, session_key: str = "") -> dict:
+        """Return a disabled/empty notebook payload preserving current config."""
+        if self.memory is not None:
+            try:
+                mode = self.memory.mode()
+                refine_turns = self.memory.refine_turns_threshold()
+            except Exception:
+                mode = "think_only"
+                refine_turns = 6
+        else:
+            raw_mode = str(self.config.get("memory_mode", "think_only") or "").strip().lower()
+            mode = raw_mode if raw_mode in ("off", "think_only", "full") else "think_only"
+            refine_turns = clamped_int(self.config.get("memory_refine_turns", 6), 6, 3, 20)
+        return {
+            "enabled": False,
+            "mode": mode,
+            "refine_turns": refine_turns,
+            "umo": "",
+            "session_key": session_key,
+            "session_label": "",
+            "impressions": [],
+            "threads": [],
+            "unrefined_count": 0,
+            "updated_at": 0.0,
+        }
+
+    def resolve_private_umo_and_session(
+        self, key_or_umo: str
+    ) -> tuple[str, str, str]:
+        """Resolve a private key or UMO into ``(umo, session_key, session_label)``."""
+        raw = str(key_or_umo or "").strip()
+        if not raw or ":GroupMessage:" in raw:
+            return "", "", ""
+        umo = resolve_private_umo(raw)
+        if not umo:
+            return "", "", ""
+        session_key = ""
+        session_label = ""
+        act = self._activity_mem.get(umo) or self._activity_mem.get(raw)
+        if act is None and self._persistence_enabled():
+            try:
+                act = self.history_store.get_activity(umo)
+            except Exception:
+                act = None
+        if isinstance(act, dict):
+            cand_key = str(act.get("session_key") or "").strip()
+            if cand_key and ":GroupMessage:" not in cand_key:
+                session_key = cand_key
+            session_label = str(act.get("session_label") or "").strip()
+        if (not session_label or not session_key) and self._persistence_enabled():
+            mem_row = None
+            for cand in (raw, umo):
+                if not cand:
+                    continue
+                try:
+                    mem_row = self.history_store.get_interaction_memory(cand)
+                except Exception:
+                    mem_row = None
+                if isinstance(mem_row, dict):
+                    break
+            if isinstance(mem_row, dict):
+                if not session_key:
+                    cand_key = str(mem_row.get("session_key") or "").strip()
+                    if cand_key and ":GroupMessage:" not in cand_key:
+                        session_key = cand_key
+                if not session_label:
+                    session_label = str(mem_row.get("session_label") or "").strip()
+        if raw.startswith(f"{umo}:"):
+            session_key = raw
+        elif not session_key:
+            session_key = raw
+        if not session_label:
+            parts = umo.split(":", 2)
+            sid = parts[2].strip() if len(parts) >= 3 else ""
+            session_label = f"私聊 · {sid}" if sid else raw
+        return umo, session_key, session_label
+
+    def get_proactive_memory_for_umo(self, umo: str) -> tuple[str, bool]:
+        """Return ``(memory_block, has_unused_active_thread)`` for proactive checks."""
+        try:
+            target = str(umo or "").strip()
+            if (
+                not target
+                or ":GroupMessage:" in target
+                or self.memory is None
+                or not self.memory.enabled()
+                or self.is_session_disabled_umo(target)
+            ):
+                return "", False
+            return (
+                self.memory.format_memory_block(target),
+                self.memory.has_unused_active_thread(target),
+            )
+        except Exception as exc:
+            logger.warning(f"[merge] get_proactive_memory_for_umo failed: {exc}")
+            return "", False
+
+    async def refine_memory_if_dirty_for_umo(
+        self,
+        umo: str,
+        *,
+        platform_name: str = "",
+        min_unrefined: int = 2,
+    ) -> bool:
+        """Catch up private memory refinement before a proactive check."""
+        try:
+            target = str(umo or "").strip()
+            if (
+                not target
+                or ":GroupMessage:" in target
+                or self.memory is None
+                or not self.memory.enabled()
+                or self.is_session_disabled_umo(target)
+            ):
+                return False
+            return await self.memory.refine_now(
+                target,
+                platform_name=platform_name,
+                min_unrefined=min_unrefined,
+            )
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            logger.warning(f"[merge] refine_memory_if_dirty_for_umo failed: {exc}")
+            return False
+
+    def mark_memory_proactive_sent_for_umo(self, umo: str) -> None:
+        """Mark active private threads as used after a proactive message is sent."""
+        try:
+            target = str(umo or "").strip()
+            if (
+                not target
+                or ":GroupMessage:" in target
+                or self.memory is None
+                or not self.memory.enabled()
+            ):
+                return
+            self.memory.mark_threads_proactive_used(target)
+        except Exception as exc:
+            logger.warning(f"[merge] mark_memory_proactive_sent_for_umo failed: {exc}")
+
+    def api_memory(self, session_key: str = "") -> dict:
+        """Return private-chat interaction memory notebook for the WebUI."""
+        key = str(session_key or "").strip()
+        if not key or ":GroupMessage:" in key or self.memory is None:
+            return self._memory_empty_payload(key)
+        try:
+            return self.memory.get_notebook(key)
+        except Exception as exc:
+            logger.warning(f"[merge] api_memory failed: {exc}")
+            return self._memory_empty_payload(key)
+
+    def api_memory_delete(
+        self,
+        session_key: str = "",
+        item_id: str = "",
+        clear_all: bool = False,
+    ) -> dict:
+        """Delete one item or clear a private-chat memory notebook for the WebUI."""
+        key = str(session_key or "").strip()
+        if not key or ":GroupMessage:" in key or self.memory is None:
+            return {"deleted": 0, "notebook": self._memory_empty_payload(key)}
+        try:
+            return self.memory.delete_item(key, item_id, clear_all=bool(clear_all))
+        except Exception as exc:
+            logger.warning(f"[merge] api_memory_delete failed: {exc}")
+            return {"deleted": 0, "notebook": self._memory_empty_payload(key)}
+
+    def _record_private_memory_turn(
+        self,
+        event: AstrMessageEvent,
+        window: MergeWindow,
+        bot_text: str,
+    ) -> None:
+        """Record a completed non-stale private turn into ``self.memory``."""
+        try:
+            if self.memory is None or not self.memory.enabled():
+                return
+            umo = str(getattr(event, "unified_msg_origin", "") or "").strip()
+            if (
+                not umo
+                or ":GroupMessage:" in umo
+                or self.is_session_disabled_umo(umo)
+            ):
+                return
+            key = merge_key(event)
+            store_key, session_label, _, is_group = self._build_session_info(
+                key, event
+            )
+            if is_group:
+                return
+            get_plat = getattr(event, "get_platform_name", None)
+            try:
+                platform_name = (
+                    str(get_plat() or "").strip() if callable(get_plat) else ""
+                )
+            except Exception:
+                platform_name = ""
+            user_parts: list[str] = []
+            for message in window.all_messages():
+                cleaned = "\n".join(
+                    part
+                    for line in message.lines
+                    if (part := line.removeprefix("- ").strip())
+                )
+                if not cleaned and message.images:
+                    cleaned = "[图片/表情包]"
+                if cleaned:
+                    user_parts.append(cleaned)
+            user_text = "\n".join(user_parts).strip()
+            if not user_text:
+                user_text = str(window.first_message or "").strip()
+            thought_text = ""
+            for verdict in reversed(window.thoughts):
+                cand = str(
+                    getattr(verdict, "thought", "")
+                    or getattr(verdict, "summary", "")
+                    or ""
+                ).strip()
+                if cand:
+                    thought_text = cand
+                    break
+            self.memory.record_private_turn(
+                umo=umo,
+                session_key=store_key,
+                session_label=session_label,
+                platform_name=platform_name,
+                user_text=user_text,
+                thought_text=thought_text,
+                bot_text=bot_text,
+            )
+        except Exception as exc:
+            logger.debug(f"[merge] private memory turn record skipped: {exc}")
 
     def _live_windows(self) -> list[dict]:
         """Read-only snapshot of open merge windows for the WebUI."""
@@ -547,6 +819,36 @@ class ReplyMergePlugin(Star):
         session_key = str(body.get("session_key") or "").strip()
         return {"status": "ok", "data": self.api_clear(session_key=session_key)}
 
+    async def _web_api_memory(self) -> dict:
+        args = _read_web_request_args()
+        session_key = str(args.get("session_key", "") or "").strip()
+        return {"status": "ok", "data": self.api_memory(session_key=session_key)}
+
+    async def _web_api_memory_delete(self) -> dict:
+        body = await _read_web_request_json()
+        if body is None or "session_key" not in body:
+            return {
+                "status": "error",
+                "message": "invalid or missing JSON body (expected object with session_key)",
+                "data": {"deleted": 0, "notebook": self._memory_empty_payload("")},
+            }
+        session_key = str(body.get("session_key") or "").strip()
+        item_id = str(body.get("item_id") or "").strip()
+        raw_clear = body.get("clear_all", False)
+        clear_all = (
+            raw_clear.strip().lower() in ("1", "true", "yes")
+            if isinstance(raw_clear, str)
+            else bool(raw_clear)
+        )
+        return {
+            "status": "ok",
+            "data": self.api_memory_delete(
+                session_key=session_key,
+                item_id=item_id,
+                clear_all=clear_all,
+            ),
+        }
+
     async def terminate(self) -> None:
         """Drain accepted requests, hand off orphans, and clean up owned Web APIs."""
         current = asyncio.current_task()
@@ -595,6 +897,24 @@ class ReplyMergePlugin(Star):
             raise
         except Exception as exc:
             logger.warning(f"[merge] proactive stop failed: {exc}")
+        if self.memory is not None:
+            try:
+                await self.memory.stop()
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                logger.warning(f"[merge] memory stop failed: {exc}")
+        if (
+            self.context is not None
+            and self._memory_bridge is not None
+            and getattr(self.context, "_reply_merge_memory_bridge", None)
+            is self._memory_bridge
+        ):
+            try:
+                delattr(self.context, "_reply_merge_memory_bridge")
+            except Exception:
+                pass
+        self._memory_bridge = None
         unregister_plugin_web_apis(self.context, self._registered_web_apis)
         self._registered_web_apis = []
         self.pending.clear()
@@ -1619,6 +1939,16 @@ class ReplyMergePlugin(Star):
                     umo=event.unified_msg_origin,
                     is_group=in_group,
                 )
+            memory_block = ""
+            if not in_group and self.memory is not None:
+                try:
+                    if self.memory.enabled():
+                        memory_block = self.memory.format_memory_block(
+                            event.unified_msg_origin
+                        )
+                except Exception as exc:
+                    logger.debug(f"[merge] memory block for think skipped: {exc}")
+                    memory_block = ""
             prompt_text, pass_orders = build_think_user_prompt(
                 human_voice=human_voice,
                 first_message=first_message,
@@ -1632,6 +1962,7 @@ class ReplyMergePlugin(Star):
                 time_hint=window.time_hint,
                 in_group=in_group,
                 speaker_raw=(event.get_sender_name() or "") if in_group else "",
+                memory_block=memory_block,
             )
 
             try:
@@ -2093,6 +2424,22 @@ class ReplyMergePlugin(Star):
             for block in (ambient_block, thought_block, cap_note):
                 if block:
                     _append_extra_user_part(req, block, temp=True)
+            if (
+                self.memory is not None
+                and _is_private_chat(event)
+                and not is_plugin_provider_request(event, req)
+            ):
+                try:
+                    if self.memory.mode() == "full":
+                        mem_block = self.memory.format_memory_block(
+                            event.unified_msg_origin,
+                            for_reply=True,
+                            nonce=window.nonce,
+                        )
+                        if mem_block:
+                            _append_extra_user_part(req, mem_block, temp=True)
+                except Exception as exc:
+                    logger.debug(f"[merge] memory block for reply skipped: {exc}")
             if self.config.get("forward_images", True):
                 preceding = sorted(
                     [*window.earlier, *before], key=lambda message: message.order
@@ -2149,6 +2496,12 @@ class ReplyMergePlugin(Star):
             text = str(getattr(resp, "completion_text", "") or "").strip()
             if text:
                 self._record_bot_reply_from_event(event, text)
+                if (
+                    not is_plugin_wakeup
+                    and not _is_agent_wakeup(event)
+                    and _is_private_chat(event)
+                ):
+                    self._record_private_memory_turn(event, window, text)
         self._prune_inflight_and_stale()
 
     def _wake_prefixes(self) -> list[str]:

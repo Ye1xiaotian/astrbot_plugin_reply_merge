@@ -11,6 +11,8 @@ from astrbot.api import logger
 WEB_API_SESSIONS_ROUTE = "/astrbot_plugin_reply_merge/sessions"
 WEB_API_RECORDS_ROUTE = "/astrbot_plugin_reply_merge/records"
 WEB_API_CLEAR_ROUTE = "/astrbot_plugin_reply_merge/clear"
+WEB_API_MEMORY_ROUTE = "/astrbot_plugin_reply_merge/memory"
+WEB_API_MEMORY_DELETE_ROUTE = "/astrbot_plugin_reply_merge/memory_delete"
 
 _REQUEST_SOURCES: tuple[tuple[str, str], ...] = (
     ("astrbot.api.web", "request"),
@@ -117,6 +119,8 @@ __all__ = [
     "WEB_API_SESSIONS_ROUTE",
     "WEB_API_RECORDS_ROUTE",
     "WEB_API_CLEAR_ROUTE",
+    "WEB_API_MEMORY_ROUTE",
+    "WEB_API_MEMORY_DELETE_ROUTE",
     "_read_web_request_args",
     "_read_web_request_json",
     "register_plugin_web_apis",

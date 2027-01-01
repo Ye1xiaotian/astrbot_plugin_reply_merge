@@ -50,7 +50,7 @@
       --border: rgba(223, 192, 147, 0.12);
       --border-strong: rgba(223, 192, 147, 0.3);
       --line-faint: rgba(223, 192, 147, 0.08);
-      --corner: rgba(223, 192, 147, 0.38);
+      --corner: rgba(223, 192, 147, 0.22);
       --text: #f0ebe2;
       --text-outer: #c2cedb;
       --text-2: #9eb0c3;
@@ -70,9 +70,9 @@
       --sprocket: rgba(223, 192, 147, 0.13);
 
       --prose-font: var(--serif);
-      --prose-size: 16.5px;
-      --prose-lh: 1.9;
-      --prose-ls: 0.024em;
+      --prose-size: 18px;
+      --prose-lh: 1.85;
+      --prose-ls: 0.02em;
 
       --loupe-bg: radial-gradient(460px 300px at 35% 24%, rgba(223, 192, 147, 0.18), transparent 74%), #16130f;
       --loupe-text: #f5efe4;
@@ -85,6 +85,27 @@
       --toast-bg: rgba(20, 26, 35, 0.96);
       --toast-fg: #f2dcba;
       --toast-border: rgba(223, 192, 147, 0.34);
+
+      --drawer-bg: #10161e;
+      --drawer-backdrop: rgba(4, 7, 12, 0.56);
+      --mem-bg: rgba(16, 22, 30, 0.72);
+      --mem-border: rgba(223, 192, 147, 0.18);
+      --mem-head-line: rgba(223, 192, 147, 0.11);
+      --mem-badge-bg: rgba(223, 192, 147, 0.11);
+      --mem-badge-fg: #e8cfa8;
+      --mem-badge-border: rgba(223, 192, 147, 0.22);
+      --mem-chip-bg: rgba(223, 192, 147, 0.06);
+      --mem-chip-border: rgba(223, 192, 147, 0.15);
+      --mem-thread-bg: rgba(223, 192, 147, 0.085);
+      --mem-thread-border: rgba(223, 192, 147, 0.24);
+      --mem-thread-accent: #e6bc82;
+      --mem-tag-bg: rgba(223, 192, 147, 0.14);
+      --mem-tag-fg: #f2dcba;
+      --mem-tag-done-bg: rgba(157, 197, 176, 0.14);
+      --mem-tag-done-fg: #b4d4c3;
+      --mem-del-hover-bg: rgba(226, 141, 141, 0.18);
+      --mem-del-hover-fg: #f2a7a7;
+      --mem-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
 
       --grid-opacity: 0;
       --grain-opacity: 0.024;
@@ -110,7 +131,7 @@
       --border: rgba(255, 255, 255, 0.14);
       --border-strong: rgba(255, 255, 255, 0.32);
       --line-faint: rgba(255, 255, 255, 0.085);
-      --corner: rgba(212, 255, 0, 0.7);
+      --corner: rgba(255, 255, 255, 0.24);
       --text: #f3f3f1;
       --text-outer: #d2d2cc;
       --text-2: #a7a7a1;
@@ -130,21 +151,42 @@
       --sprocket: rgba(255, 255, 255, 0.14);
 
       --prose-font: var(--sans);
-      --prose-size: 15.5px;
-      --prose-lh: 1.84;
-      --prose-ls: 0.006em;
+      --prose-size: 16.5px;
+      --prose-lh: 1.82;
+      --prose-ls: 0.008em;
 
-      --loupe-bg: #d4ff00;
-      --loupe-text: #050505;
-      --loupe-sub: rgba(5, 5, 5, 0.76);
-      --loupe-line: rgba(5, 5, 5, 0.28);
-      --loupe-chip-bg: rgba(5, 5, 5, 0.12);
-      --loupe-ring: rgba(5, 5, 5, 0.75);
-      --loupe-shadow: 0 0 0 1px rgba(212, 255, 0, 0.55), 0 18px 46px rgba(0, 0, 0, 0.72);
+      --loupe-bg: radial-gradient(420px 280px at 36% 24%, rgba(214, 222, 212, 0.085), transparent 72%), #111312;
+      --loupe-text: #f0f1ee;
+      --loupe-sub: #9aa09a;
+      --loupe-line: rgba(255, 255, 255, 0.14);
+      --loupe-chip-bg: rgba(255, 255, 255, 0.07);
+      --loupe-ring: rgba(232, 236, 228, 0.42);
+      --loupe-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 18px 46px rgba(0, 0, 0, 0.72), inset 0 0 28px rgba(255, 255, 255, 0.045);
 
-      --toast-bg: #d4ff00;
-      --toast-fg: #050505;
-      --toast-border: #d4ff00;
+      --toast-bg: #141514;
+      --toast-fg: #eceee9;
+      --toast-border: rgba(255, 255, 255, 0.22);
+
+      --drawer-bg: #0c0d0c;
+      --drawer-backdrop: rgba(0, 0, 0, 0.64);
+      --mem-bg: #0a0a0a;
+      --mem-border: rgba(255, 255, 255, 0.18);
+      --mem-head-line: rgba(255, 255, 255, 0.1);
+      --mem-badge-bg: rgba(212, 255, 0, 0.12);
+      --mem-badge-fg: #d4ff00;
+      --mem-badge-border: rgba(212, 255, 0, 0.34);
+      --mem-chip-bg: rgba(255, 255, 255, 0.045);
+      --mem-chip-border: rgba(255, 255, 255, 0.16);
+      --mem-thread-bg: rgba(255, 130, 72, 0.08);
+      --mem-thread-border: rgba(255, 130, 72, 0.34);
+      --mem-thread-accent: #ff8248;
+      --mem-tag-bg: rgba(255, 130, 72, 0.16);
+      --mem-tag-fg: #ffa476;
+      --mem-tag-done-bg: rgba(212, 255, 0, 0.14);
+      --mem-tag-done-fg: #d4ff00;
+      --mem-del-hover-bg: rgba(255, 98, 89, 0.2);
+      --mem-del-hover-fg: #ff827b;
+      --mem-shadow: none;
 
       --grid-opacity: 1;
       --grain-opacity: 0.04;
@@ -429,6 +471,27 @@
     .btn:hover { background: var(--accent-faint); border-color: var(--border-strong); color: var(--text); }
     .btn:active { opacity: 0.8; }
 
+    .btn[hidden] { display: none !important; }
+    .btn-memory {
+      width: 68px;
+      padding: 0 6px;
+      gap: 4px;
+      border-color: var(--mem-badge-border);
+      color: var(--accent-bright);
+      background: var(--mem-badge-bg);
+    }
+    .btn-memory:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-bright);
+    }
+    .mem-count {
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1;
+      opacity: 0.9;
+    }
+    .mem-count[hidden] { display: none; }
     .btn-style { width: 82px; border-color: var(--border-strong); color: var(--accent-bright); background: var(--accent-faint); }
     .btn-loupe { width: 92px; }
     .btn-loupe.is-on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-bright); }
@@ -662,6 +725,7 @@
       font-size: 11.5px;
       letter-spacing: 0.02em;
       color: var(--text-3);
+      opacity: 0.6;
     }
     .rail-foot a {
       color: inherit;
@@ -785,6 +849,291 @@
       font-size: 11.5px;
       color: var(--live);
       padding-left: 4px;
+    }
+
+    /* =====================================================================
+       PRIVATE MEMORY NOTEBOOK DRAWER ("内心手账")
+       Geometry strictly locked across serene & te (0px skin-shift)
+       ===================================================================== */
+    .memory-drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 58;
+      background: var(--drawer-backdrop);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .memory-drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .memory-drawer {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 348px;
+      max-width: calc(100vw - 24px);
+      background: var(--drawer-bg);
+      border-left: 1px solid var(--border-strong);
+      box-shadow: -18px 0 48px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.28s var(--ease-out), background-color 0.35s ease, border-color 0.35s ease;
+    }
+    .memory-drawer-backdrop.open .memory-drawer {
+      transform: translateX(0);
+    }
+
+    .memory-drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line-faint);
+      flex-shrink: 0;
+    }
+
+    .memory-drawer-title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .memory-drawer-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .memory-drawer-roll {
+      font-size: 12px;
+      color: var(--text-3);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .memory-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mem-action-btn {
+      appearance: none;
+      height: 24px;
+      padding: 0 9px;
+      border: 1px solid var(--border);
+      border-radius: var(--ctrl-radius);
+      background: transparent;
+      color: var(--text-2);
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.2s, color 0.2s, background-color 0.2s;
+    }
+    .mem-action-btn:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      color: var(--text);
+      background: var(--accent-faint);
+    }
+    .mem-action-btn:disabled { opacity: 0.45; cursor: wait; }
+
+    .mem-action-btn.is-danger {
+      border-color: transparent;
+      color: var(--text-3);
+    }
+    .mem-action-btn.is-danger:hover:not(:disabled) {
+      border-color: var(--danger-soft);
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .mem-action-btn.is-confirm {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    .mem-close-btn {
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: var(--ctrl-radius);
+      background: transparent;
+      color: var(--text-2);
+      font-size: 18px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.16s, color 0.16s;
+    }
+    .mem-close-btn:hover {
+      background: var(--accent-faint);
+      color: var(--text);
+    }
+
+    .memory-drawer-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .memory-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .memory-group-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: 0.08em;
+      color: var(--text-3);
+    }
+
+    .memory-note-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .memory-note-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 9px 10px 9px 12px;
+      border: 1px solid var(--mem-chip-border);
+      border-radius: var(--frame-radius);
+      background: var(--mem-chip-bg);
+      color: var(--text-outer);
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.55;
+      min-width: 0;
+    }
+
+    .memory-note-text {
+      flex: 1;
+      min-width: 0;
+      word-break: break-word;
+    }
+
+    .memory-thread-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 9px 10px 9px 12px;
+      border: 1px solid var(--mem-thread-border);
+      border-left: 2px solid var(--mem-thread-accent);
+      border-radius: var(--frame-radius);
+      background: var(--mem-thread-bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.55;
+      min-width: 0;
+    }
+
+    .memory-thread-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .memory-thread-text {
+      word-break: break-word;
+    }
+
+    .memory-thread-tag {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      height: 19px;
+      padding: 0 7px;
+      border-radius: var(--ctrl-radius);
+      background: var(--mem-tag-bg);
+      color: var(--mem-tag-fg);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .memory-thread-tag.is-done {
+      background: var(--mem-tag-done-bg);
+      color: var(--mem-tag-done-fg);
+    }
+
+    .mem-del-btn {
+      appearance: none;
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      margin-top: -1px;
+      border: 1px solid transparent;
+      border-radius: var(--ctrl-radius);
+      background: transparent;
+      color: var(--text-3);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.16s, color 0.16s;
+    }
+    .mem-del-btn:hover:not(:disabled) {
+      background: var(--mem-del-hover-bg);
+      color: var(--mem-del-hover-fg);
+    }
+    .mem-del-btn:disabled { opacity: 0.4; cursor: wait; }
+
+    .memory-empty {
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--text-2);
+      padding: 16px 4px;
+    }
+
+    .memory-drawer-foot {
+      flex-shrink: 0;
+      padding: 11px 16px;
+      border-top: 1px solid var(--line-faint);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-3);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
 
     /* =====================================================================
@@ -1033,15 +1382,15 @@
     }
 
     .msg-bubble {
-      max-width: 92%;
-      padding: 8px 13px;
+      max-width: 90%;
+      padding: 7px 12px;
       background: var(--bubble-bg);
       border: 1px solid var(--line-faint);
       border-radius: var(--bubble-radius);
-      color: var(--text-outer);
+      color: var(--text-2);
       font-family: var(--sans);
-      font-size: 14px;
-      line-height: 1.62;
+      font-size: 13.5px;
+      line-height: 1.55;
       white-space: pre-wrap;
       word-break: break-word;
     }
@@ -1091,39 +1440,66 @@
       word-break: break-word;
     }
 
-    /* Thought Development Timeline */
+    .proactive-cue-line {
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-3);
+      letter-spacing: 0.02em;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Single-pass hero thought prose */
+    .thought-hero {
+      font-family: var(--prose-font);
+      font-size: var(--prose-size);
+      line-height: var(--prose-lh);
+      letter-spacing: var(--prose-ls);
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+      padding: 2px 0 2px 16px;
+      border-left: 2px solid var(--accent);
+    }
+    .thought-hero.is-ignore { border-left-color: var(--mist); }
+    .thought-hero.is-fallback { border-left-color: var(--danger); }
+    .thought-hero.is-proactive-send { border-left-color: var(--live); }
+    .thought-hero.is-proactive-keep { border-left-color: var(--keep); border-left-style: dashed; }
+
+    /* Multi-pass minimal thought progression */
     .dev-timeline {
       position: relative;
       display: flex;
       flex-direction: column;
       gap: 18px;
-      padding-left: 30px;
+      padding-left: 24px;
     }
 
     .dev-timeline::before {
       content: "";
       position: absolute;
-      left: 11px;
-      top: 8px;
-      bottom: 8px;
+      left: 7px;
+      top: 9px;
+      bottom: 9px;
       width: 1px;
-      background: var(--border);
+      background: var(--line-faint);
     }
 
     .dev-step {
       position: relative;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
       min-width: 0;
     }
 
     .dev-node {
       position: absolute;
-      left: -23px;
+      left: -20px;
       top: 6px;
-      width: 9px;
-      height: 9px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: var(--mist);
       box-shadow: 0 0 0 3px var(--bg);
@@ -1145,69 +1521,33 @@
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 9px;
+      gap: 6px;
       font-family: var(--mono);
       font-size: 11.5px;
       color: var(--text-3);
     }
 
-    .act-chip {
-      padding: 1px 8px;
-      border-radius: var(--ctrl-radius);
+    .step-meta-label {
       font-family: var(--sans);
       font-size: 11.5px;
-      font-weight: 500;
+      color: var(--text-3);
       letter-spacing: 0.02em;
     }
-    .act-chip.is-wait { background: var(--mist-soft); color: var(--mist); }
-    .act-chip.is-reply { background: var(--accent-soft); color: var(--accent-bright); }
-    .act-chip.is-ignore {
-      background: transparent;
-      border: 1px solid var(--border-strong);
-      color: var(--text-2);
+    .dev-step.is-final .step-meta-label {
+      color: var(--accent-bright);
     }
-    .act-chip.is-fallback { background: var(--danger-soft); color: var(--danger); }
-    .act-chip.is-proactive-send { background: var(--live-soft); color: var(--live); }
-    .act-chip.is-proactive-keep {
-      background: var(--keep-soft);
-      border: 1px dashed var(--keep);
-      color: var(--keep);
-    }
+    .dev-step.is-final.is-ignore .step-meta-label { color: var(--mist); }
+    .dev-step.is-final.is-fallback .step-meta-label { color: var(--danger); }
+    .dev-step.is-final.is-proactive-send .step-meta-label { color: var(--live); }
+    .dev-step.is-final.is-proactive-keep .step-meta-label { color: var(--keep); }
 
-    .wait-meter {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      min-width: 96px;
+    .dev-step .passage-text {
+      color: var(--text-outer);
+      font-size: calc(var(--prose-size) - 2px);
     }
-
-    .wait-bar {
-      display: inline-block;
-      width: 84px;
-      height: 4px;
-      border-radius: 2px;
-      background: var(--border);
-      overflow: hidden;
-      vertical-align: middle;
-    }
-
-    .wait-bar-fill {
-      display: block;
-      height: 100%;
-      border-radius: 2px;
-      background: var(--mist);
-      transition: width 0.25s var(--ease-out);
-    }
-    .dev-step.is-reply .wait-bar-fill { background: var(--accent); }
-    .dev-step.is-ignore .wait-bar-fill { background: var(--text-3); }
-    .dev-step.is-fallback .wait-bar-fill { background: var(--danger); }
-    .dev-step.is-proactive-send .wait-bar-fill { background: var(--live); }
-    .dev-step.is-proactive-keep .wait-bar-fill { background: var(--keep); }
-
-    .wait-sec {
-      font-family: var(--mono);
-      font-size: 11.5px;
-      color: var(--text-2);
+    .dev-step.is-final .passage-text {
+      color: var(--text);
+      font-size: var(--prose-size);
     }
 
     .passage-text {
@@ -1359,25 +1699,21 @@
     .loupe-reveal .wait-sec,
     .loupe-reveal .verdict-meta { color: var(--loupe-sub); }
     .loupe-reveal .passage-text,
+    .loupe-reveal .thought-hero,
     .loupe-reveal .pt-list { color: var(--loupe-text); }
-    .loupe-reveal .act-chip,
+    .loupe-reveal .thought-hero { border-left-color: var(--loupe-line); }
     .loupe-reveal .q-chip {
       background: var(--loupe-chip-bg);
       color: var(--loupe-text);
       border-color: var(--loupe-line);
     }
-    .loupe-reveal .wait-bar { background: var(--loupe-line); }
-    .loupe-reveal .wait-bar-fill { background: var(--loupe-text); }
-    .loupe-reveal .dev-step.is-proactive-send .wait-bar-fill,
-    .loupe-reveal .dev-step.is-proactive-keep .wait-bar-fill { background: var(--loupe-text); }
-    .loupe-reveal .act-chip.is-proactive-keep { border-style: dashed; }
+    .loupe-reveal .step-meta-label { color: var(--loupe-sub); }
     .loupe-reveal .dev-step.is-proactive-keep .dev-node { background: #16130f; border: 1.5px dashed var(--keep); }
-    .loupe-reveal .verdict-stamp { color: var(--loupe-text); }
-    html[data-style="te"] .loupe-reveal .dev-node { background: #050505; border-color: #050505; }
-    html[data-style="te"] .loupe-reveal .dev-step.is-ignore .dev-node { background: #d4ff00; border-color: #050505; }
-    html[data-style="te"] .loupe-reveal .dev-step.is-proactive-send .dev-node { background: #050505; border-color: #050505; }
-    html[data-style="te"] .loupe-reveal .dev-step.is-proactive-keep .dev-node { background: #d4ff00; border: 1.5px dashed #050505; }
-    html[data-style="te"] .loupe-reveal mark.hl { background: #050505; color: #d4ff00; }
+    html[data-style="te"] .loupe-reveal .dev-node { background: #e8ece4; border-color: #e8ece4; }
+    html[data-style="te"] .loupe-reveal .dev-step.is-ignore .dev-node { background: #111312; border: 1.5px solid #9aa09a; }
+    html[data-style="te"] .loupe-reveal .dev-step.is-proactive-send .dev-node { background: #c8d6c0; border-color: #c8d6c0; }
+    html[data-style="te"] .loupe-reveal .dev-step.is-proactive-keep .dev-node { background: #111312; border: 1.5px dashed #b9accf; }
+    html[data-style="te"] .loupe-reveal mark.hl { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
 
     .loupe-stage.is-locked .loupe-reveal {
       position: relative;
@@ -1417,7 +1753,7 @@
     .optical-loupe::after {
       content: "";
       position: absolute;
-      background: rgba(5, 5, 5, 0.36);
+      background: rgba(240, 242, 238, 0.22);
       opacity: var(--crosshair-opacity);
       transition: opacity 0.25s ease;
     }
@@ -1430,9 +1766,9 @@
       bottom: -26px;
       transform: translateX(-50%);
       padding: 2px 7px;
-      background: #050505;
-      color: #d4ff00;
-      border: 1px solid rgba(212, 255, 0, 0.5);
+      background: #0a0b0a;
+      color: #c8cec4;
+      border: 1px solid rgba(255, 255, 255, 0.2);
       font-family: var(--mono);
       font-size: 11.5px;
       letter-spacing: 0.06em;
@@ -1758,10 +2094,10 @@
     .date-chip {
       appearance: none;
       height: 22px;
-      padding: 0 8px;
-      border: 1px solid var(--border);
+      padding: 0 7px;
+      border: 1px solid transparent;
       border-radius: var(--ctrl-radius);
-      background: var(--bar-bg);
+      background: transparent;
       color: var(--text-3);
       font-family: var(--mono);
       font-size: 11.5px;
@@ -2037,24 +2373,31 @@
     ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
 
     @media (max-width: 1120px) {
-      .brand-tag, .film-status { display: none; }
+      .film-status { display: none; }
       .search-wrap { width: 130px; }
     }
 
     @media (max-width: 980px) {
       .topbar { gap: 8px; padding: 0 12px; }
-      .console { gap: 8px; }
+      .console { gap: 6px; }
       .search-wrap { display: none; }
-      .pill { padding: 0 7px; }
-      .btn-style { width: 72px; }
-      .btn-loupe { width: 82px; }
+      .pill { padding: 0 6px; }
+      .btn-memory { width: 62px; padding: 0 5px; }
+      .btn-style { width: 72px; padding: 0 5px; }
+      .btn-loupe { width: 82px; padding: 0 5px; }
     }
 
     @media (max-width: 820px) {
-      .view-btn { width: 48px; }
+      .brand-title { font-size: 13.5px; letter-spacing: 0.08em; }
+      .brand { gap: 7px; }
+      .view-btn { width: 44px; font-size: 11px; }
+      .pill { padding: 0 5px; font-size: 11.5px; }
       .actions { gap: 4px; }
-      .btn-live { width: 54px; padding: 0 6px; }
-      .btn-clear { width: 44px; padding: 0 6px; }
+      .btn-memory { width: 58px; padding: 0 4px; font-size: 11.5px; }
+      .btn-style { width: 64px; padding: 0 4px; font-size: 11.5px; }
+      .btn-loupe { width: 74px; padding: 0 4px; font-size: 11.5px; }
+      .btn-live { width: 48px; padding: 0 4px; font-size: 11.5px; }
+      .btn-clear { width: 40px; padding: 0 4px; font-size: 11.5px; }
       .archive-rail { width: 176px; }
       .light-table { padding: 14px 16px 32px; }
       .exposure-plate { padding: 14px 16px; }
@@ -2102,7 +2445,6 @@
         </button>
         <span class="safelight" id="safelight" aria-hidden="true"></span>
         <span class="brand-title">内心剧场</span>
-        <span class="brand-tag" id="brandTag">DARKROOM · LIGHT TABLE</span>
       </div>
 
       <div class="console">
@@ -2120,11 +2462,15 @@
           <svg class="search-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
           </svg>
-          <input class="search-input" id="searchInput" type="search" placeholder="检索原话、心念或群友..." />
+          <input class="search-input" id="searchInput" type="search" placeholder="搜索想法或原话..." />
         </div>
       </div>
 
       <div class="actions">
+        <button class="btn btn-memory" id="btnMemoryDrawer" type="button" hidden title="查看私聊内心手账">
+          <span>手账</span>
+          <span class="mem-count" id="memoryBtnCount" hidden>0</span>
+        </button>
         <button class="btn btn-style" id="btnToggleStyle" type="button" title="在 静谧暗房 与 工业 TE 看片台之间切换">静谧暗房</button>
         <button class="btn btn-loupe" id="btnToggleLoupe" type="button" title="切换 暗房直显 与 光学放大镜窥探">暗房显影</button>
         <button class="btn btn-live is-on" id="btnAutoRefresh" type="button" title="实时同步新胶片（思考中 2s / 空闲 5s）">
@@ -2148,7 +2494,7 @@
       <aside class="archive-rail" id="archiveRail" aria-label="暗房胶卷柜">
         <div class="rail-head">
           <div class="rail-title-row">
-            <span>FILM ARCHIVE</span>
+            <span>对话胶卷</span>
             <span id="railTotalCount">0 卷</span>
           </div>
           <div class="rail-tabs" id="rollScopeTabs">
@@ -2156,7 +2502,7 @@
             <button class="rail-tab" data-scope="private" type="button">私聊</button>
             <button class="rail-tab" data-scope="group" type="button">群聊</button>
           </div>
-          <input class="rail-search" id="rollSearchInput" type="search" placeholder="筛选胶卷名..." />
+          <input class="rail-search" id="rollSearchInput" type="search" placeholder="筛选对话..." />
         </div>
         <div class="rail-list" id="rollList"></div>
         <div class="rail-foot">
@@ -2199,7 +2545,7 @@
         <footer class="filmstrip-dock" aria-label="35mm 胶片时间卷">
           <div class="film-meta-bar">
             <div class="date-jumps" id="dateJumps"></div>
-            <div class="film-status" id="filmStatus">0 帧 · 省下 0 次调用 · ←/→ J/K 切帧 · V 印样墙</div>
+            <div class="film-status" id="filmStatus">0 帧</div>
           </div>
           <div class="sprockets" aria-hidden="true"></div>
           <div class="filmstrip-track-wrap">
@@ -2209,6 +2555,24 @@
         </footer>
       </div>
     </div>
+  </div>
+
+  <!-- Private memory slide-over drawer -->
+  <div class="memory-drawer-backdrop" id="memoryDrawerBackdrop" aria-hidden="true">
+    <aside class="memory-drawer" id="memoryDrawer" role="dialog" aria-modal="true" aria-label="内心手账">
+      <div class="memory-drawer-head">
+        <div class="memory-drawer-title-wrap">
+          <span class="memory-drawer-title">内心手账</span>
+          <span class="memory-drawer-roll" id="memoryDrawerRoll"></span>
+        </div>
+        <div class="memory-head-actions">
+          <span id="memoryDrawerActions" style="display:inline-flex;align-items:center;gap:6px;"></span>
+          <button class="mem-close-btn" id="btnCloseMemoryDrawer" type="button" aria-label="关闭内心手账" title="关闭（Esc）">×</button>
+        </div>
+      </div>
+      <div class="memory-drawer-body" id="memoryDrawerBody"></div>
+      <div class="memory-drawer-foot" id="memoryDrawerFoot"></div>
+    </aside>
   </div>
 
   <!-- Confirm clear modal -->
@@ -2252,6 +2616,12 @@
         lockedIds: new Set(),
         sessions: [],
         live: [],
+        memory: null,
+        memoryDrawerOpen: false,
+        memoryConfirmClear: false,
+        memoryBusy: false,
+        memoryReqSeq: 0,
+        memoryAppliedSeq: 0,
         stats: { total_records: 0, total_messages: 0, saved_calls: 0, ignore_count: 0, avg_wait: 0 },
         records: [],
         total: 0,
@@ -2286,9 +2656,6 @@
         document.documentElement.setAttribute("data-view", state.view);
 
         $("btnToggleStyle").textContent = state.style === "serene" ? "静谧暗房" : "工业 TE";
-        $("brandTag").textContent = state.style === "serene"
-          ? "DARKROOM · LIGHT TABLE"
-          : "OPTICAL X-RAY · FILM LAB";
 
         const loupeBtn = $("btnToggleLoupe");
         loupeBtn.classList.toggle("is-on", state.loupeMode);
@@ -2463,9 +2830,8 @@
       }
 
       function renderStatus() {
-        const saved = state.stats.saved_calls || 0;
         const currentScopeCount = state.total || 0;
-        $("filmStatus").textContent = `${currentScopeCount} 帧 · 省下 ${saved} 次调用 · ←/→ J/K 切帧 · V 印样墙`;
+        $("filmStatus").textContent = `${currentScopeCount} 帧`;
       }
 
       function updateNewFramePill() {
@@ -2533,6 +2899,256 @@
         }
       }
 
+      function isPrivateRollSelected() {
+        if (!state.sessionKey) return false;
+        const entry = state.sessions.find((s) => s.session_key === state.sessionKey);
+        return Boolean(entry && entry.is_group === false);
+      }
+
+      function setMemoryDrawerOpen(next) {
+        const open = Boolean(next) && isPrivateRollSelected() && Boolean(state.memory && state.memory.enabled === true);
+        state.memoryDrawerOpen = open;
+        if (!open) state.memoryConfirmClear = false;
+        const backdrop = $("memoryDrawerBackdrop");
+        if (backdrop) {
+          backdrop.classList.toggle("open", open);
+          backdrop.setAttribute("aria-hidden", open ? "false" : "true");
+        }
+        renderMemory();
+      }
+
+      function renderMemory() {
+        const nb = state.memory;
+        const show = Boolean(
+          isPrivateRollSelected() &&
+          nb &&
+          nb.enabled === true &&
+          (!nb.session_key || nb.session_key === state.sessionKey)
+        );
+
+        const triggerBtn = $("btnMemoryDrawer");
+        const countEl = $("memoryBtnCount");
+        const backdrop = $("memoryDrawerBackdrop");
+
+        if (!show) {
+          state.memoryDrawerOpen = false;
+          state.memoryConfirmClear = false;
+          if (triggerBtn) triggerBtn.hidden = true;
+          if (countEl) { countEl.hidden = true; countEl.textContent = "0"; }
+          if (backdrop) {
+            backdrop.classList.remove("open");
+            backdrop.setAttribute("aria-hidden", "true");
+          }
+          return;
+        }
+
+        const impressions = Array.isArray(nb.impressions) ? nb.impressions : [];
+        const threads = Array.isArray(nb.threads) ? nb.threads : [];
+        const totalItems = impressions.length + threads.length;
+        const unrefined = Math.max(0, Number(nb.unrefined_count || 0));
+        const refineTurns = Math.max(0, Number(nb.refine_turns || 0));
+        const disabledAttr = state.memoryBusy ? " disabled" : "";
+
+        if (triggerBtn) triggerBtn.hidden = false;
+        if (countEl) {
+          countEl.textContent = String(totalItems);
+          countEl.hidden = totalItems <= 0;
+        }
+        if (backdrop) {
+          backdrop.classList.toggle("open", state.memoryDrawerOpen);
+          backdrop.setAttribute("aria-hidden", state.memoryDrawerOpen ? "false" : "true");
+        }
+
+        const rollEl = $("memoryDrawerRoll");
+        if (rollEl) rollEl.textContent = lookupSessionLabel(state.sessionKey);
+
+        const actionsEl = $("memoryDrawerActions");
+        if (actionsEl) {
+          let clearControls = "";
+          if (totalItems > 0) {
+            if (state.memoryConfirmClear) {
+              clearControls = `
+                <button class="mem-action-btn is-confirm" type="button" data-mem-action="confirm-clear"${disabledAttr}>确认清空</button>
+                <button class="mem-action-btn" type="button" data-mem-action="cancel-clear"${disabledAttr}>取消</button>
+              `;
+            } else {
+              clearControls = `
+                <button class="mem-action-btn is-danger" type="button" data-mem-action="ask-clear"${disabledAttr}>清空</button>
+              `;
+            }
+          }
+          actionsEl.innerHTML = clearControls;
+          actionsEl.querySelectorAll("[data-mem-action]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const act = btn.getAttribute("data-mem-action");
+              if (act === "ask-clear") {
+                state.memoryConfirmClear = true;
+                renderMemory();
+              } else if (act === "cancel-clear") {
+                state.memoryConfirmClear = false;
+                renderMemory();
+              } else if (act === "confirm-clear") {
+                deleteMemoryItem("", true);
+              }
+            });
+          });
+        }
+
+        const bodyEl = $("memoryDrawerBody");
+        if (bodyEl) {
+          let bodyHtml = "";
+          if (totalItems === 0) {
+            bodyHtml = `<div class="memory-empty">手账显影积攒中（已记录 ${unrefined} / ${refineTurns} 轮私聊，满额或静默巡检前自动提炼）</div>`;
+          } else {
+            if (impressions.length > 0) {
+              const rows = impressions.map((it) => {
+                const itemId = escapeHtml(it?.id ?? "");
+                const text = escapeHtml(it?.text ?? "");
+                return `
+                  <div class="memory-note-item" data-mem-item="${itemId}">
+                    <span class="memory-note-text">${text}</span>
+                    <button class="mem-del-btn" type="button" data-item-id="${itemId}" aria-label="删除此条印象" title="删除此条印象"${disabledAttr}>×</button>
+                  </div>
+                `;
+              }).join("");
+              bodyHtml += `
+                <div class="memory-group">
+                  <div class="memory-group-label">相处印象</div>
+                  <div class="memory-note-list">${rows}</div>
+                </div>
+              `;
+            }
+
+            if (threads.length > 0) {
+              const rows = threads.map((th) => {
+                const itemId = escapeHtml(th?.id ?? "");
+                const text = escapeHtml(th?.text ?? "");
+                const used = Number(th?.proactive_used || 0) > 0;
+                const daysLeft = Math.max(0, Number(th?.days_left ?? 0));
+                const tagText = used ? "已主动问过" : `挂念中 · 剩 ${daysLeft} 天`;
+                const tagCls = used ? " is-done" : "";
+                return `
+                  <div class="memory-thread-row" data-mem-item="${itemId}">
+                    <div class="memory-thread-main">
+                      <span class="memory-thread-text">${text}</span>
+                      <span class="memory-thread-tag${tagCls}">${escapeHtml(tagText)}</span>
+                    </div>
+                    <button class="mem-del-btn" type="button" data-item-id="${itemId}" aria-label="删除此条挂念" title="删除此条挂念"${disabledAttr}>×</button>
+                  </div>
+                `;
+              }).join("");
+              bodyHtml += `
+                <div class="memory-group">
+                  <div class="memory-group-label">挂念话头</div>
+                  <div class="memory-note-list">${rows}</div>
+                </div>
+              `;
+            }
+          }
+          bodyEl.innerHTML = bodyHtml;
+          bodyEl.querySelectorAll(".mem-del-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const itemId = btn.getAttribute("data-item-id") || "";
+              if (!itemId) return;
+              deleteMemoryItem(itemId, false);
+            });
+          });
+        }
+
+        const footEl = $("memoryDrawerFoot");
+        if (footEl) {
+          footEl.innerHTML = `<span>已攒 ${unrefined} / ${refineTurns} 轮</span><span>仅私聊可见</span>`;
+        }
+      }
+
+      async function loadMemory() {
+        const reqSessionKey = state.sessionKey;
+        if (!isPrivateRollSelected()) {
+          state.memoryReqSeq++;
+          state.memory = null;
+          state.memoryConfirmClear = false;
+          renderMemory();
+          return;
+        }
+        if (state.memoryBusy) return;
+        if (!bridge || typeof bridge.apiGet !== "function") {
+          state.memory = null;
+          renderMemory();
+          return;
+        }
+
+        const seq = ++state.memoryReqSeq;
+        try {
+          const data = await bridge.apiGet("memory", { session_key: reqSessionKey });
+          if (seq < state.memoryAppliedSeq || reqSessionKey !== state.sessionKey) return;
+          if (seq !== state.memoryReqSeq) return;
+          if (!data || typeof data !== "object" || data.enabled !== true) {
+            state.memory = null;
+            state.memoryDrawerOpen = false;
+            state.memoryConfirmClear = false;
+            state.memoryAppliedSeq = seq;
+            renderMemory();
+            return;
+          }
+          if (data.session_key && data.session_key !== reqSessionKey) return;
+          state.memory = data;
+          state.memoryAppliedSeq = seq;
+          const totalItems =
+            (Array.isArray(data.impressions) ? data.impressions.length : 0) +
+            (Array.isArray(data.threads) ? data.threads.length : 0);
+          if (totalItems === 0) state.memoryConfirmClear = false;
+          renderMemory();
+        } catch (_) {
+          if (seq !== state.memoryReqSeq || reqSessionKey !== state.sessionKey) return;
+          state.memory = null;
+          state.memoryConfirmClear = false;
+          state.memoryAppliedSeq = seq;
+          renderMemory();
+        }
+      }
+
+      async function deleteMemoryItem(itemId, clearAll) {
+        if (state.memoryBusy || !isPrivateRollSelected()) return;
+        if (!bridge || typeof bridge.apiPost !== "function") return;
+        const reqSessionKey = state.sessionKey;
+        const seq = ++state.memoryReqSeq;
+        state.memoryBusy = true;
+        renderMemory();
+        try {
+          const res = await bridge.apiPost("memory_delete", {
+            session_key: reqSessionKey,
+            item_id: clearAll ? "" : String(itemId),
+            clear_all: Boolean(clearAll),
+          });
+          if (reqSessionKey !== state.sessionKey) return;
+          if (seq >= state.memoryAppliedSeq) {
+            state.memoryAppliedSeq = seq;
+            if (res && typeof res === "object" && res.notebook && typeof res.notebook === "object") {
+              if (res.notebook.enabled === false) {
+                state.memory = null;
+              } else {
+                state.memory = Object.assign({}, res.notebook, {
+                  enabled: res.notebook.enabled !== false,
+                });
+              }
+            }
+          }
+          state.memoryConfirmClear = false;
+          showToast(clearAll ? "已清空当前内心手账" : "已删去一条手账");
+        } catch (err) {
+          if (reqSessionKey === state.sessionKey) {
+            showToast(`操作失败：${err?.message || "请稍后重试"}`);
+          }
+        } finally {
+          if (reqSessionKey === state.sessionKey) {
+            state.memoryBusy = false;
+            renderMemory();
+          } else {
+            state.memoryBusy = false;
+          }
+        }
+      }
+
       /* Render Left Film Archive Rail */
       function renderArchiveRail() {
         const list = $("rollList");
@@ -2594,12 +3210,12 @@
         }
 
         if (privates.length) {
-          html += `<div class="rail-section">私聊胶卷 · PRIVATE</div>`;
+          html += `<div class="rail-section">私聊</div>`;
           for (const s of privates) html += buildRollItem(s, shortRollName(s.session_label));
         }
 
         if (groups.length) {
-          html += `<div class="rail-section">群聊胶卷 · GROUP</div>`;
+          html += `<div class="rail-section">群聊</div>`;
           for (const s of groups) html += buildRollItem(s, s.session_label || s.session_key);
         }
 
@@ -2618,9 +3234,17 @@
             state.activeRecordId = null;
             state.lastSignature = "";
             state.newHeadCount = 0;
+            state.memory = null;
+            state.memoryDrawerOpen = false;
+            state.memoryConfirmClear = false;
+            state.memoryBusy = false;
+            state.memoryReqSeq++;
+            state.memoryAppliedSeq = 0;
             updateNewFramePill();
             renderLive();
+            renderMemory();
             renderArchiveRail();
+            loadMemory();
             loadRecords(false, false, "swap").catch((err) => showError(`切换胶卷失败：${err?.message || err}`));
           });
         });
@@ -2633,7 +3257,7 @@
 
         if (isProactiveRecord(r)) {
           const cueHtml = msgs.length
-            ? msgs.map((m) => highlight(m)).join("\n")
+            ? msgs.map((m) => highlight(m)).join(" · ")
             : escapeHtml("沉默了一会儿，忽然起了个念头");
 
           const ambientHtml = ambient.length
@@ -2647,19 +3271,22 @@
 
           return `
             <div class="trigger-block dev-anim" style="--i:${Math.min(stepStartIdx, 10)}">
-              <div class="trigger-head">
-                <span class="proactive-scene-tag">主动巡检 · 沉默念头</span>
-              </div>
-              <div class="proactive-cue-box">${cueHtml}</div>
+              <div class="proactive-cue-line">${cueHtml}</div>
               ${ambientHtml}
             </div>
           `;
         }
 
         const mergedCount = Number(r.merged_count || msgs.length || 0);
-        const mergeText = mergedCount > 1
-          ? `${mergedCount} 条连发 · 合并为 1 次调用`
-          : "1 条消息";
+        const showHead = Boolean(r.sender_label) || mergedCount > 1;
+        const headHtml = showHead
+          ? `
+            <div class="trigger-head">
+              ${r.sender_label ? `<span class="trigger-sender">${highlight(r.sender_label)}</span>` : ""}
+              ${mergedCount > 1 ? `<span class="trigger-merge-tag">连发 ${mergedCount} 条</span>` : ""}
+            </div>
+          `
+          : "";
 
         const bubblesHtml = msgs.length
           ? msgs.map((m) => `<div class="msg-bubble">${highlight(m)}</div>`).join("")
@@ -2676,14 +3303,36 @@
 
         return `
           <div class="trigger-block dev-anim" style="--i:${Math.min(stepStartIdx, 10)}">
-            <div class="trigger-head">
-              ${r.sender_label ? `<span class="trigger-sender">${highlight(r.sender_label)}</span>` : `<span>来语触发</span>`}
-              <span class="trigger-merge-tag">${escapeHtml(mergeText)}</span>
-            </div>
+            ${headHtml}
             <div class="bubble-list">${bubblesHtml}</div>
             ${ambientHtml}
           </div>
         `;
+      }
+
+      function renderThoughtBodyHtml(t) {
+        const thoughtText = normalizeThought(t?.thought || "");
+        const summaryText = normalizeThought(t?.summary || "");
+        const points = Array.isArray(t?.points) ? t.points.filter((p) => String(p || "").trim()) : [];
+        const questions = Array.isArray(t?.questions) ? t.questions.filter((q) => String(q || "").trim()) : [];
+
+        if (thoughtText) {
+          return `<div class="passage-text">${highlight(thoughtText)}</div>`;
+        }
+        if (t?.action === "fallback" && !summaryText && !points.length && !questions.length) {
+          return `<div class="passage-text is-muted-italic">思考模型本次未响应，已静默退回随机等待。</div>`;
+        }
+        const parts = [];
+        if (summaryText) parts.push(`<div class="passage-text">${highlight(summaryText)}</div>`);
+        if (points.length) {
+          parts.push(`<ul class="pt-list">${points.map((p) => `<li>${highlight(p)}</li>`).join("")}</ul>`);
+        }
+        if (questions.length) {
+          parts.push(
+            `<div class="q-chips">${questions.map((q) => `<span class="q-chip">悬而未决：${highlight(q)}</span>`).join("")}</div>`
+          );
+        }
+        return parts.join("") || `<div class="passage-text is-muted-italic">（无内心独白）</div>`;
       }
 
       function buildTimelineHtml(r, stepStartIdx) {
@@ -2691,54 +3340,26 @@
         if (!thoughts.length) {
           return `<div class="passage-text is-muted-italic dev-anim" style="--i:${Math.min(stepStartIdx, 10)}">（本帧未记录内心思考）</div>`;
         }
-        const maxWait = Math.max(1, ...thoughts.map((t) => Math.max(0, Number(t?.wait || 0))));
+        if (thoughts.length === 1) {
+          const t = thoughts[0];
+          const meta = actionMeta(t?.action || r.final_action || "reply");
+          return `<div class="thought-hero ${meta.cls} dev-anim" style="--i:${Math.min(stepStartIdx, 10)}">${renderThoughtBodyHtml(t)}</div>`;
+        }
         const stepsHtml = thoughts.map((t, i) => {
           const meta = actionMeta(t?.action || "wait");
           const wait = Number(t?.wait || 0);
-          const showBar = wait > 0;
-          const pct = showBar ? Math.min(100, Math.max(6, Math.round((wait / maxWait) * 100))) : 0;
-          const waitHtml = showBar
-            ? `
-              <span class="wait-meter" title="本轮建议静候 ${formatSec(wait)}">
-                <span class="wait-bar"><span class="wait-bar-fill" style="width:${pct}%"></span></span>
-                <span class="wait-sec">${formatSec(wait)}</span>
-              </span>
-            `
-            : "";
-
-          const thoughtText = normalizeThought(t?.thought || "");
-          const summaryText = normalizeThought(t?.summary || "");
-          const points = Array.isArray(t?.points) ? t.points.filter((p) => String(p || "").trim()) : [];
-          const questions = Array.isArray(t?.questions) ? t.questions.filter((q) => String(q || "").trim()) : [];
-
-          let bodyHtml = "";
-          if (thoughtText) {
-            bodyHtml = `<div class="passage-text">${highlight(thoughtText)}</div>`;
-          } else if (t?.action === "fallback" && !summaryText && !points.length && !questions.length) {
-            bodyHtml = `<div class="passage-text is-muted-italic">思考模型本次未响应，已静默退回随机等待。</div>`;
-          } else {
-            const parts = [];
-            if (summaryText) parts.push(`<div class="passage-text">${highlight(summaryText)}</div>`);
-            if (points.length) {
-              parts.push(`<ul class="pt-list">${points.map((p) => `<li>${highlight(p)}</li>`).join("")}</ul>`);
-            }
-            if (questions.length) {
-              parts.push(
-                `<div class="q-chips">${questions.map((q) => `<span class="q-chip">悬而未决：${highlight(q)}</span>`).join("")}</div>`
-              );
-            }
-            bodyHtml = parts.join("") || `<div class="passage-text is-muted-italic">（无内心独白）</div>`;
-          }
+          const isFinal = i === thoughts.length - 1;
+          const label = wait > 0 && t?.action === "wait"
+            ? `${meta.label} · ${formatSec(wait)}`
+            : meta.label;
 
           return `
-            <div class="dev-step ${meta.cls} dev-anim" style="--i:${Math.min(stepStartIdx + i, 10)}">
+            <div class="dev-step ${meta.cls}${isFinal ? " is-final" : ""} dev-anim" style="--i:${Math.min(stepStartIdx + i, 10)}">
               <span class="dev-node" aria-hidden="true"></span>
               <div class="dev-step-head">
-                <span>第 ${i + 1} 轮</span>
-                <span class="act-chip ${meta.cls}">${escapeHtml(meta.label)}</span>
-                ${waitHtml}
+                <span class="step-meta-label">${escapeHtml(label)}</span>
               </div>
-              ${bodyHtml}
+              ${renderThoughtBodyHtml(t)}
             </div>
           `;
         }).join("");
@@ -2907,7 +3528,6 @@
           : "";
 
         const timelineStart = ambient.length ? 2 : 1;
-        const verdictStep = timelineStart + thoughts.length;
 
         const bodyHtml = state.loupeMode
           ? `
@@ -2915,14 +3535,13 @@
               <div class="loupe-surface">
                 ${buildTriggerHtml(r, 0)}
                 <div class="loupe-cue">
-                  <span>${ambient.length ? `旁听 ${ambient.length} 条 · ` : ""}${thoughts.length} 轮显影</span>
+                  <span>${ambient.length ? `旁听 ${ambient.length} 条 · ` : ""}${thoughts.length} 念</span>
                   <span class="loupe-cue-accent">移动放大镜显影内心 · 点击定格展开</span>
                 </div>
               </div>
               <div class="loupe-reveal">
-                <div class="micro-kicker">DEVELOPED · 显影时间线</div>
+                <div class="micro-kicker">内心显影</div>
                 ${buildTimelineHtml(r, 0)}
-                ${buildVerdictHtml(r, 0)}
               </div>
               <div class="optical-loupe" aria-hidden="true">
                 <span class="loupe-readout">X:000 Y:000</span>
@@ -2933,7 +3552,6 @@
             <div class="print-body" id="printBody">
               ${buildTriggerHtml(r, 0)}
               ${buildTimelineHtml(r, timelineStart)}
-              ${buildVerdictHtml(r, verdictStep)}
             </div>
           `;
 
@@ -2942,14 +3560,13 @@
         container.innerHTML = `
           <div class="plate-imprint">
             <div class="imprint-left">
-              <span class="imprint-frame">FRAME ${frameNo} / ${String(state.total).padStart(2, "0")}</span>
-              <span class="imprint-session">${escapeHtml(r.session_label || r.session_key)}</span>
+              <span class="imprint-frame">#${frameNo}</span>
+              <span class="imprint-session">${escapeHtml(shortRollName(r.session_label || r.session_key))}</span>
               ${senderTag}
             </div>
             <div class="imprint-right">
-              ${badge}
               <span>${escapeHtml(r.time || "")}</span>
-              <span>${thoughts.length} 念</span>
+              ${badge}
             </div>
           </div>
           ${bodyHtml}
@@ -3212,6 +3829,7 @@
         state.live = Array.isArray(data?.live) ? data.live : [];
         state.stats = data?.stats || state.stats;
         renderLive();
+        renderMemory();
         renderArchiveRail();
         renderStatus();
         syncRefreshCadence();
@@ -3223,7 +3841,7 @@
         const frameEl = $("exposureContent")?.querySelector(".imprint-frame");
         if (frameEl && state.records.length) {
           const frameNo = String(state.total - state.activeIndex).padStart(2, "0");
-          frameEl.textContent = `FRAME ${frameNo} / ${String(state.total).padStart(2, "0")}`;
+          frameEl.textContent = `#${frameNo}`;
         }
       }
 
@@ -3384,6 +4002,7 @@
           await Promise.all([
             loadSessions(),
             loadRecords(false, isPoll, switchMode),
+            loadMemory(),
           ]);
         } catch (err) {
           if (rSeq === state.refreshSeq) {
@@ -3444,6 +4063,18 @@
           applyUiState();
         });
 
+        $("btnMemoryDrawer").addEventListener("click", () => {
+          setMemoryDrawerOpen(!state.memoryDrawerOpen);
+        });
+
+        $("btnCloseMemoryDrawer").addEventListener("click", () => {
+          setMemoryDrawerOpen(false);
+        });
+
+        $("memoryDrawerBackdrop").addEventListener("click", (e) => {
+          if (e.target === $("memoryDrawerBackdrop")) setMemoryDrawerOpen(false);
+        });
+
         $("viewSwitch").querySelectorAll(".view-btn").forEach((btn) => {
           btn.addEventListener("click", () => setView(btn.getAttribute("data-view") || "table"));
         });
@@ -3488,6 +4119,16 @@
         $("btnNextFrame").addEventListener("click", () => selectFrame(state.activeIndex + 1, "swap", 1));
 
         document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") {
+            if ($("clearModal").classList.contains("open")) {
+              $("clearModal").classList.remove("open");
+              return;
+            }
+            if (state.memoryDrawerOpen) {
+              setMemoryDrawerOpen(false);
+              return;
+            }
+          }
           if (e.ctrlKey || e.metaKey || e.altKey) return;
           const t = e.target;
           if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
@@ -3573,8 +4214,15 @@
             state.activeRecordId = null;
             state.lastSignature = "";
             state.newHeadCount = 0;
+            state.memory = null;
+            state.memoryDrawerOpen = false;
+            state.memoryConfirmClear = false;
+            state.memoryBusy = false;
+            state.memoryReqSeq++;
+            state.memoryAppliedSeq = 0;
             state.lockedIds.clear();
             updateNewFramePill();
+            renderMemory();
             await refreshAll(false, "none");
             showToast("胶片档案已清空");
           } catch (err) {

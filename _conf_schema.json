@@ -205,5 +205,23 @@
             "max": 10,
             "step": 1
         }
+    },
+    "memory_mode": {
+        "description": "私聊内心手账模式",
+        "hint": "控制私聊时是否自动整理并记住相处印象与未完话头：think_only=仅在内心思考和主动巡检时想起（默认，最克制自然）；full=最终回复时也悄悄带上作内心参考（绝不修改系统人格）；off=关闭内心手账。",
+        "type": "string",
+        "options": ["think_only", "full", "off"],
+        "default": "think_only"
+    },
+    "memory_refine_turns": {
+        "description": "内心手账提炼间隔（轮）",
+        "hint": "私聊每攒够这么多轮真实互动，就在后台轻轻整理一次相处印象与未完话头；主动巡检开口前若有积压（≥2轮）也会先顺手补提炼一次。",
+        "type": "int",
+        "default": 6,
+        "slider": {
+            "min": 3,
+            "max": 20,
+            "step": 1
+        }
     }
 }

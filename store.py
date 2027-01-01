@@ -147,6 +147,26 @@ class ThoughtHistoryStore:
                 )
                 """
             )
+            self._conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS interaction_memories (
+                    umo TEXT PRIMARY KEY,
+                    session_key TEXT NOT NULL DEFAULT '',
+                    session_label TEXT NOT NULL DEFAULT '',
+                    impressions_json TEXT NOT NULL DEFAULT '[]',
+                    threads_json TEXT NOT NULL DEFAULT '[]',
+                    pending_turns_json TEXT NOT NULL DEFAULT '[]',
+                    unrefined_count INTEGER NOT NULL DEFAULT 0,
+                    updated_at REAL NOT NULL DEFAULT 0.0
+                )
+                """
+            )
+            self._conn.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_interaction_memories_sess
+                ON interaction_memories (session_key)
+                """
+            )
             self._conn.commit()
 
     @staticmethod
@@ -657,6 +677,181 @@ class ThoughtHistoryStore:
                 cur = self._conn.execute("DELETE FROM thought_records")
             self._conn.commit()
             return int(cur.rowcount or 0)
+
+    @staticmethod
+    def _memory_row_to_dict(row: sqlite3.Row) -> dict:
+        def _loads_list(raw: str) -> list:
+            try:
+                val = json.loads(raw)
+                return val if isinstance(val, list) else []
+            except Exception:
+                return []
+
+        return {
+            "umo": str(row["umo"]),
+            "session_key": str(row["session_key"]),
+            "session_label": str(row["session_label"]),
+            "impressions": _loads_list(row["impressions_json"]),
+            "threads": _loads_list(row["threads_json"]),
+            "pending_turns": _loads_list(row["pending_turns_json"]),
+            "unrefined_count": int(row["unrefined_count"]),
+            "updated_at": float(row["updated_at"]),
+        }
+
+    def get_interaction_memory(self, key_or_umo: str) -> dict | None:
+        target = _clean_utf8(str(key_or_umo or "").strip())
+        if not target:
+            return None
+        with self._lock:
+            row = self._conn.execute(
+                """
+                SELECT * FROM interaction_memories
+                WHERE umo = ? OR (session_key != '' AND session_key = ?)
+                ORDER BY CASE WHEN umo = ? THEN 0 ELSE 1 END, updated_at DESC
+                LIMIT 1
+                """,
+                (target, target, target),
+            ).fetchone()
+        return self._memory_row_to_dict(row) if row is not None else None
+
+    def upsert_interaction_memory(self, record: dict) -> None:
+        if not isinstance(record, dict):
+            return
+        umo = _clean_utf8(str(record.get("umo") or "").strip())
+        if not umo:
+            return
+        session_key = _clean_utf8(str(record.get("session_key") or "").strip())
+        session_label = _clean_utf8(str(record.get("session_label") or "").strip())
+        impressions = record.get("impressions")
+        threads = record.get("threads")
+        pending_turns = record.get("pending_turns")
+        impressions_json = _clean_utf8(
+            json.dumps(impressions if isinstance(impressions, list) else [], ensure_ascii=False)
+        )
+        threads_json = _clean_utf8(
+            json.dumps(threads if isinstance(threads, list) else [], ensure_ascii=False)
+        )
+        pending_turns_json = _clean_utf8(
+            json.dumps(
+                pending_turns if isinstance(pending_turns, list) else [],
+                ensure_ascii=False,
+            )
+        )
+        try:
+            unrefined_count = max(0, int(record.get("unrefined_count") or 0))
+        except (TypeError, ValueError):
+            unrefined_count = 0
+        try:
+            updated_at = float(record.get("updated_at") or time.time())
+        except (TypeError, ValueError):
+            updated_at = time.time()
+        with self._lock:
+            self._conn.execute(
+                """
+                INSERT INTO interaction_memories (
+                    umo, session_key, session_label,
+                    impressions_json, threads_json, pending_turns_json,
+                    unrefined_count, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(umo) DO UPDATE SET
+                    session_key = CASE WHEN excluded.session_key != '' THEN excluded.session_key ELSE interaction_memories.session_key END,
+                    session_label = CASE WHEN excluded.session_label != '' THEN excluded.session_label ELSE interaction_memories.session_label END,
+                    impressions_json = excluded.impressions_json,
+                    threads_json = excluded.threads_json,
+                    pending_turns_json = excluded.pending_turns_json,
+                    unrefined_count = excluded.unrefined_count,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    umo,
+                    session_key,
+                    session_label,
+                    impressions_json,
+                    threads_json,
+                    pending_turns_json,
+                    unrefined_count,
+                    updated_at,
+                ),
+            )
+            self._conn.commit()
+
+    def delete_interaction_memory_item(
+        self,
+        key_or_umo: str,
+        item_id: str = "",
+        *,
+        clear_all: bool = False,
+    ) -> dict:
+        target = _clean_utf8(str(key_or_umo or "").strip())
+        if not target:
+            return {"deleted": 0, "found": False}
+        target_id = _clean_utf8(str(item_id or "").strip())
+        ts = time.time()
+        with self._lock:
+            row = self._conn.execute(
+                """
+                SELECT * FROM interaction_memories
+                WHERE umo = ? OR (session_key != '' AND session_key = ?)
+                ORDER BY CASE WHEN umo = ? THEN 0 ELSE 1 END, updated_at DESC
+                LIMIT 1
+                """,
+                (target, target, target),
+            ).fetchone()
+            if row is None:
+                return {"deleted": 0, "found": False}
+            parsed = self._memory_row_to_dict(row)
+            umo = parsed["umo"]
+            impressions = parsed["impressions"]
+            threads = parsed["threads"]
+            if clear_all:
+                prev_count = len(impressions) + len(threads)
+                self._conn.execute(
+                    """
+                    UPDATE interaction_memories
+                    SET impressions_json = '[]',
+                        threads_json = '[]',
+                        pending_turns_json = '[]',
+                        unrefined_count = 0,
+                        updated_at = ?
+                    WHERE umo = ?
+                    """,
+                    (ts, umo),
+                )
+                self._conn.commit()
+                return {"deleted": prev_count, "found": True}
+            if not target_id:
+                return {"deleted": 0, "found": True}
+            new_impressions = [
+                item
+                for item in impressions
+                if not (isinstance(item, dict) and str(item.get("id") or "") == target_id)
+            ]
+            new_threads = [
+                item
+                for item in threads
+                if not (isinstance(item, dict) and str(item.get("id") or "") == target_id)
+            ]
+            deleted = (len(impressions) - len(new_impressions)) + (
+                len(threads) - len(new_threads)
+            )
+            if deleted > 0:
+                self._conn.execute(
+                    """
+                    UPDATE interaction_memories
+                    SET impressions_json = ?,
+                        threads_json = ?,
+                        updated_at = ?
+                    WHERE umo = ?
+                    """,
+                    (
+                        _clean_utf8(json.dumps(new_impressions, ensure_ascii=False)),
+                        _clean_utf8(json.dumps(new_threads, ensure_ascii=False)),
+                        ts,
+                        umo,
+                    ),
+                )
+                self._conn.commit()
+            return {"deleted": deleted, "found": True}
 
     def close(self) -> None:
         with self._lock:

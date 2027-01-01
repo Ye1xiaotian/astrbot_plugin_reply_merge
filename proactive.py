@@ -95,6 +95,11 @@ _INSPIRATION_SEEDS: tuple[tuple[str, str], ...] = (
     ),
 )
 
+_THREAD_FOLLOWUP_SEED = (
+    "thread",
+    "顺着你心里还记挂着的那件未完话头，结合你的人设语气，自然地轻轻问一句或接个话茬（绝不生硬复述原话或像打卡提醒）。",
+)
+
 _QUIET_HOURS_RE = re.compile(r"^\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*$")
 _QUIET_DASH_TRANS = str.maketrans(
     {
@@ -522,6 +527,7 @@ class ProactiveManager:
         kb_snippet: str,
         seed_key: str,
         seed_desc: str,
+        memory_block: str = "",
     ) -> tuple[str, str]:
         is_group = bool(act.get("is_group"))
         lt = time.localtime(now)
@@ -560,6 +566,15 @@ class ProactiveManager:
             user_lines.append(f"\n最近对话：\n{history_text}")
         if kb_snippet:
             user_lines.append(f"\n相关记忆/知识库片段：\n{kb_snippet}")
+        clean_memory = (
+            memory_block.strip()
+            if (not is_group and isinstance(memory_block, str))
+            else ""
+        )
+        if clean_memory:
+            user_lines.append(
+                f"\n[你心里对他的既有印象与还记挂的事（只作内心参考，别生硬复述或像打卡）]\n{clean_memory}"
+            )
         user_lines.append(f"\n本次灵感种子（{seed_key}）：{seed_desc}")
         user_lines.append(
             "请写下你此刻没说出口的心里话，并在最后一行给出 [ACT:KEEP] 或 [ACT:SEND]（及可选 [TOPIC:...] [VIBE:...]）。"
@@ -624,6 +639,7 @@ class ProactiveManager:
         persona: str,
         history_text: str,
         kb_snippet: str,
+        memory_block: str = "",
     ) -> bool:
         ctx = getattr(self.plugin, "context", None)
         if ctx is None:
@@ -650,6 +666,15 @@ class ProactiveManager:
         ]
         if thought:
             guidance_lines.append(f"你刚才的内心念头：{thought}")
+        clean_memory = (
+            memory_block.strip()
+            if (not is_group and isinstance(memory_block, str))
+            else ""
+        )
+        if clean_memory:
+            guidance_lines.append(
+                f"你心里对他的既有印象与还记挂的事（只作内心参考，别生硬复述或像打卡提醒）：\n{clean_memory}"
+            )
         guidance_lines.append(f"表达风格：{_vibe_guidance(vibe)}")
         guidance_lines.append(
             "严格禁止空洞套话（如“在吗”“吃了吗”“最近怎么样”“你好呀”“干嘛呢”），"
@@ -1006,7 +1031,50 @@ class ProactiveManager:
             )
             kb_snippet = await self._retrieve_kb_snippet(target_umo, history_text)
 
-            seed_key, seed_desc = random.choice(_INSPIRATION_SEEDS)
+            memory_block = ""
+            has_unused_thread = False
+            if not is_group:
+                refine_fn = getattr(
+                    self.plugin, "refine_memory_if_dirty_for_umo", None
+                )
+                if callable(refine_fn):
+                    try:
+                        res = refine_fn(
+                            target_umo,
+                            platform_name=platform_name,
+                            min_unrefined=2,
+                        )
+                        if inspect.isawaitable(res):
+                            await res
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as e:
+                        logger.debug(
+                            f"[proactive] refine_memory_if_dirty failed for {target_umo}: {e}"
+                        )
+                mem_fn = getattr(
+                    self.plugin, "get_proactive_memory_for_umo", None
+                )
+                if callable(mem_fn):
+                    try:
+                        mem_res = mem_fn(target_umo)
+                        if isinstance(mem_res, tuple) and len(mem_res) >= 2:
+                            memory_block = str(mem_res[0] or "").strip()
+                            has_unused_thread = bool(mem_res[1])
+                    except Exception as e:
+                        logger.debug(
+                            f"[proactive] get_proactive_memory failed for {target_umo}: {e}"
+                        )
+                        memory_block = ""
+                        has_unused_thread = False
+
+            if not is_group and has_unused_thread:
+                seed_pool = [
+                    s for s in _INSPIRATION_SEEDS if s[0] != "quiet_check"
+                ] + [_THREAD_FOLLOWUP_SEED, _THREAD_FOLLOWUP_SEED]
+                seed_key, seed_desc = random.choice(seed_pool)
+            else:
+                seed_key, seed_desc = random.choice(_INSPIRATION_SEEDS)
             system_prompt, user_prompt = self._build_think_prompts(
                 persona=persona,
                 act=target,
@@ -1016,6 +1084,7 @@ class ProactiveManager:
                 kb_snippet=kb_snippet,
                 seed_key=seed_key,
                 seed_desc=seed_desc,
+                memory_block=memory_block,
             )
 
             verdict, _ok = await self._run_think(
@@ -1037,11 +1106,25 @@ class ProactiveManager:
                     persona=persona,
                     history_text=history_text,
                     kb_snippet=kb_snippet,
+                    memory_block=memory_block,
                 )
                 if sent:
                     final_action = "proactive_send"
                     if not thought:
                         thought = "忽然想到一个念头，打算主动说句话。"
+                    if not is_group:
+                        mark_fn = getattr(
+                            self.plugin,
+                            "mark_memory_proactive_sent_for_umo",
+                            None,
+                        )
+                        if callable(mark_fn):
+                            try:
+                                mark_fn(target_umo)
+                            except Exception as e:
+                                logger.debug(
+                                    f"[proactive] mark_memory_proactive_sent failed for {target_umo}: {e}"
+                                )
                 else:
                     final_action = "proactive_keep"
                     note = "（主动发送通道不可用，本次未发出）"

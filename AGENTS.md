@@ -6,9 +6,9 @@
 
 ```text
 Layer 0 (叶子层):   utils.py, web_api.py
-Layer 1 (基础层):   store.py (<- utils), window.py (<- utils), proactive.py (<- utils)
+Layer 1 (基础层):   store.py (<- utils), window.py (<- utils), proactive.py (<- utils), memory.py (<- utils)
 Layer 2 (组装层):   thinking.py (<- utils, window)
-Layer 3 (宿主入口): main.py (<- utils, store, web_api, window, thinking, proactive)
+Layer 3 (宿主入口): main.py (<- utils, store, web_api, window, thinking, proactive, memory)
 ```
 
 - `utils.py`：共享纯函数底座（UTF-8 清洗、`<think>` / 括号剥离、提示词防注入转义、安全数值解析、通用 AstrBot 管线事件判定）。
@@ -17,6 +17,7 @@ Layer 3 (宿主入口): main.py (<- utils, store, web_api, window, thinking, pro
 - `window.py`：`BufferedMessage`、`MergeWindow`、`Verdict`、`parse_verdict`、思维链格式化与指令触发词匹配。
 - `thinking.py`：思考系统提示词、旧版注入标记清洗（`scrub_legacy_injected_markers`）、时间感知/晚回上下文及思考 prompt 构建。
 - `proactive.py`：独立主动找人聊巡检（`ProactiveManager`）。
+- `memory.py`：私聊主观内心手账（`InteractionMemoryManager`），管理相处印象、未完话头与跨插件只读桥接。
 - `main.py`：`ReplyMergePlugin(Star)` 宿主编排、生命周期、热重载未答消息交接（`_reply_merge_handoff`）及向后兼容符号重导出。
 - 静态与配置资产：`_conf_schema.json`、`metadata.yaml`、`logo.png`、`assets/demo.svg`、`views/thoughts/index.html`。
 
